@@ -2899,6 +2899,7 @@
           <button type="button" class="btn" id="voiceCheckBtn">🩺 Speech check</button>
           <button type="button" class="btn" id="voiceSampleBtn">🔉 Hear this language</button>
           <button type="button" class="btn" id="readSaveBtn">⬇ Save transcript</button>
+          <button type="button" class="btn" id="readShareBtn">↗ Share this section</button>
         </div>
         <div class="guide-row">
           <label for="cmdInput" class="cmd-label">Type a command or a question
@@ -3857,7 +3858,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.5.0</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.6.0</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -11030,6 +11031,30 @@
     let current = null;          // current utterance
     let onIdle = null;           // called when the queue drains
     let kickTimer = null;        // deferred start after a cancel()
+    let wakeLock = null;         // screen stays on only while it is speaking
+    let watchTimer = null;       // watchdog for an utterance the engine swallowed
+
+    /** Hold the screen awake while speech runs; only that, and only there. */
+    function keepAwake(on) {
+      const api = window.navigator && window.navigator.wakeLock;
+      if (!api || !api.request) return;
+      if (on) {
+        if (wakeLock) return;
+        try {
+          api.request('screen').then((lock) => {
+            wakeLock = lock || null;
+            if (lock && lock.addEventListener) lock.addEventListener('release', () => { wakeLock = null; });
+          }).catch(() => { wakeLock = null; });
+        } catch (err) { wakeLock = null; }
+        return;
+      }
+      const held = wakeLock;
+      wakeLock = null;
+      if (held && held.release) { try { held.release(); } catch (err) { /* already gone */ } }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (speaking || queue.length)) keepAwake(true);
+    });
     let recognition = null;
     let listening = false;
 
@@ -11176,6 +11201,7 @@
       if (!queue.length) {
         speaking = false;
         current = null;
+        keepAwake(false);
         duck(false);
         const done = onIdle;
         onIdle = null;
@@ -11193,12 +11219,12 @@
       /* On Android keep `lang` in charge unless the user picked a voice by hand. */
       if (v && (!isAndroid() || chosen)) u.voice = v;
       let started = false;
-      let watch = null;
-      const clearWatch = () => { if (watch) { clearTimeout(watch); watch = null; } };
+      const clearWatch = () => { if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; } };
       u.onstart = () => {
         started = true;
         clearWatch();
         speaking = true;
+        keepAwake(true);
         duck(true);
         record({ kind: 'start', lang: u.lang, voice: (u.voice && u.voice.name) || 'browser default', text: String(item.text).slice(0, 80) });
       };
@@ -11228,8 +11254,8 @@
       }
       /* Chrome and Safari occasionally swallow an utterance requested in the
          same tick as cancel(). If nothing starts, put it back once and retry. */
-      watch = setTimeout(() => {
-        watch = null;
+      watchTimer = setTimeout(() => {
+        watchTimer = null;
         if (started) return;
         if (!item.retried) {
           item.retried = true;
@@ -11287,6 +11313,9 @@
       stop() {
         queue = [];
         onIdle = null;
+        /* Stop means stop: a pending retry must not speak 1.5 s later. */
+        if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+        keepAwake(false);
         if (kickTimer) { clearTimeout(kickTimer); kickTimer = null; }
         if (supported) { try { synth.cancel(); } catch (err) { /* ignore */ } }
         speaking = false;
@@ -11855,7 +11884,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.5.0',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.6.0',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -12122,7 +12151,7 @@
       {
         id: 'whatsnew',
         keys: [/what.s new|version|changelog|5\.0|v5/i],
-        answer: () => 'Version 5.5.0 adds a three-step text size, an offline banner that appears when the device loses its connection, a save button for the reader transcript, and the keyboard help you are reading now. Version 5.4.x made the chosen language the spoken language: voices are resolved per language and never cached empty, Android is left to choose the voice from the language tag, interrupted speech starts on the next tick, a swallowed sentence is retried once, and a speech check reports exactly which voice is in use. Version 5.3.0 added the section list you can open from the header (or with N) and the Sectors panel, which reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities. Version 5.2.0 gave every panel one design language, with light, high-contrast and forced-colours variants. Version 5.1.0 added the twelve-stop audio tour, voice chat with a typed fallback, My Place, nine lessons, the Signal & Orbit game and the privacy step. Version 5.0.0 removed the old event branding, added this panel with an offline assistant plus an optional live model, added the push relay with polling fallback, and deleted every fabricated value. See CHANGELOG.md for the detail.'
+        answer: () => 'Version 5.6.0 keeps the screen awake while it speaks, adds a share button and fixes Stop, and adds a three-step text size, an offline banner that appears when the device loses its connection, a save button for the reader transcript, and the keyboard help you are reading now. Version 5.4.x made the chosen language the spoken language: voices are resolved per language and never cached empty, Android is left to choose the voice from the language tag, interrupted speech starts on the next tick, a swallowed sentence is retried once, and a speech check reports exactly which voice is in use. Version 5.3.0 added the section list you can open from the header (or with N) and the Sectors panel, which reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities. Version 5.2.0 gave every panel one design language, with light, high-contrast and forced-colours variants. Version 5.1.0 added the twelve-stop audio tour, voice chat with a typed fallback, My Place, nine lessons, the Signal & Orbit game and the privacy step. Version 5.0.0 removed the old event branding, added this panel with an offline assistant plus an optional live model, added the push relay with polling fallback, and deleted every fabricated value. See CHANGELOG.md for the detail.'
       },
       {
         id: 'listen',
@@ -13878,6 +13907,40 @@
       return text;
     }
 
+    /** Hand this section to another app — only when the visitor asks. */
+    function share() {
+      const section = currentSection();
+      const title = titleOf(section) || (dict().navTitle || 'MSB Earth View');
+      const body = (lastText || '').replace(/\s+/g, ' ').trim();
+      const text = title + ' — ' + body.slice(0, 900) + (body.length > 900 ? '…' : '');
+      /* A deep link to this very section, so the other side lands in the right place. */
+      let anchor = '';
+      ((window.msbNav && window.msbNav.links) || []).forEach((a) => {
+        if (anchor) return;
+        const target = a.getAttribute('data-target');
+        const el = target && document.getElementById(target);
+        if (el && section && (el === section || section.contains(el))) anchor = target;
+      });
+      const url = location.href.split('#')[0] + (anchor ? '#' + anchor : '');
+      const nav = window.navigator || {};
+      if (nav.share) {
+        try {
+          const pending = nav.share({ title: 'MSB Earth View · ' + title, text: text, url: url });
+          if (pending && pending.catch) pending.catch(() => { /* the visitor dismissed the sheet */ });
+          write(text + '\n' + url);
+          return { via: 'share', text: text, url: url };
+        } catch (err) { /* fall through to the clipboard */ }
+      }
+      if (nav.clipboard && nav.clipboard.writeText) {
+        nav.clipboard.writeText(text + '\n' + url)
+          .then(() => write(text + '\n' + url + '\n(copied to the clipboard — this browser has no share sheet)'))
+          .catch(() => write(text + '\n' + url));
+        return { via: 'clipboard', text: text, url: url };
+      }
+      write(text + '\n' + url + '\n(select and copy the line above — this browser has neither share nor clipboard access)');
+      return { via: 'text', text: text, url: url };
+    }
+
     /** Prove which language is actually being spoken, in that language. */
     function speakSample() {
       const d = dict();
@@ -13915,6 +13978,8 @@
     if (btnSample) btnSample.addEventListener('click', speakSample);
     const btnSave = document.getElementById('readSaveBtn');
     if (btnSave) btnSave.addEventListener('click', save);
+    const btnShare = document.getElementById('readShareBtn');
+    if (btnShare) btnShare.addEventListener('click', share);
 
     /* Shortcuts avoid the ones the sonification stage already owns
        (space, 1-4, v, r, d, s, t, o, f, l, h). E = explain, W = where. */
@@ -13933,7 +13998,7 @@
       return pinned;
     }
 
-    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, sample: speakSample, save, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
+    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, sample: speakSample, save, share, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
   })();
   window.msbReader = Reader;
 
@@ -14150,7 +14215,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.5.0',
+    version: '5.6.0',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),

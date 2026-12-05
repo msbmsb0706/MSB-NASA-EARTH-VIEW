@@ -6,7 +6,7 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.5.0** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.6.0** · works in a normal browser · no account, no installation, no tracking.
 
 One build, one identity: an **open-source Earth science project** by MSB Creative Studios. There is no event
 badge, no second variant and no runtime brand switch to explain — `index.html` is the whole app.
@@ -326,7 +326,11 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
 - **🔉 Hear this language** speaks three translated interface sentences in the chosen language and prints the tag
   and voice used — the quickest way to tell "the language is wrong" from "the following content is English".
 - **⬇ Save transcript** writes everything the reader has said — plus the version, language and a timestamp — to a
-  dated `.txt` file, so what was heard can be kept or handed on. If a browser
+  dated `.txt` file, so what was heard can be kept or handed on.
+- **↗ Share this section** hands the title, the transcript and a `#section` deep link to your phone's share sheet
+  (or the clipboard), but only when you press it. Nothing is ever shared on its own.
+- **The screen stays awake while it speaks** and is released the moment it stops — Android otherwise sleeps and
+  cuts long readings short. If a browser
   accepts a sentence and never starts it (some embedded frames, muted outputs), the app retries once and then
   says so in the transcript rather than leaving you in silence.
 - The document `lang` attribute follows the interface language, so a screen reader pronounces Tamil as Tamil.
@@ -398,7 +402,7 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ## For developers
 
-The app is one self-contained file, `index.html` (about 822 kB), with **no build step and no dependencies for
+The app is one self-contained file, `index.html` (about 826 kB), with **no build step and no dependencies for
 the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
 
 | File | What it is |

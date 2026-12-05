@@ -112,6 +112,18 @@ function shims(window) {
       addEventListener(type, fn) { if (type === 'voiceschanged') window.__voiceHandlers.push(fn); },
       removeEventListener() {}
     };
+    /* Wake Lock and the share sheet, both recorded. */
+    window.__wake = { requests: 0, releases: 0, on: false };
+    window.navigator.wakeLock = {
+      request() {
+        window.__wake.requests += 1;
+        window.__wake.on = true;
+        return Promise.resolve({ release() { window.__wake.releases += 1; window.__wake.on = false; return Promise.resolve(); }, addEventListener() {} });
+      }
+    };
+    window.__shared = [];
+    window.navigator.share = (data) => { window.__shared.push(data); return Promise.resolve(); };
+
     /* Downloads: an <a download> click is recorded instead of navigating. */
     window.__downloads = [];
     const origAnchorClick = window.HTMLAnchorElement.prototype.click;
@@ -151,7 +163,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.5.0', 'version reported as 5.5.0');
+  check(win.MSB_EARTH_VIEW.version === '5.6.0', 'version reported as 5.6.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -166,7 +178,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.5.0', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.6.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -367,6 +379,37 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
   check(/MSB Earth View/.test(text) && /Language:/.test(text), 'the file names the version and the language');
   check(/nothing here was invented/i.test(text), 'and states that everything in it was on screen');
   check(text.length > 100, 'the file actually contains the transcript (' + text.length + ' chars)');
+
+  /* The screen is held awake exactly as long as something is being spoken. */
+  const wakeBefore = win.__wake.requests;
+  win.__spoken.length = 0;
+  win.msbVoice.speak('A sentence that keeps the screen awake while it plays.', { interrupt: true });
+  await wait(200);
+  check(win.__wake.requests > wakeBefore, 'the screen is held awake while it speaks (' + (win.__wake.requests - wakeBefore) + ' request)');
+  check(win.__wake.on === false, 'and released as soon as the last sentence ends');
+  win.__silentEngine = true;     // a silent engine never ends on its own
+  win.msbVoice.speak('Hold the lock while this never starts.', { interrupt: true });
+  await wait(120);
+  win.msbVoice.stop();
+  await wait(40);
+  check(win.__wake.on === false && win.__wake.releases >= 1, 'and released the moment it stops');
+  const afterStop = win.__spoken.length;
+  await wait(1700);
+  check(win.__spoken.length === afterStop, 'stop() also cancels the swallowed-utterance retry, so it cannot speak later');
+  win.__silentEngine = false;
+
+  /* Sharing is an explicit action and carries a deep link to this section. */
+  {
+    const shareBtn = doc.getElementById('readShareBtn');
+    check(!!shareBtn, 'the reader can hand a section to another app');
+    const before = win.__shared.length;
+    const result = win.msbReader.share();
+    check(win.__shared.length === before + 1, 'pressing share opens the share sheet once');
+    const payload = win.__shared[win.__shared.length - 1] || {};
+    check(/MSB Earth View/.test(payload.title || ''), 'the payload names the app');
+    check(/#[A-Za-z]+$/.test(payload.url || ''), 'and deep-links to the section (' + payload.url + ')');
+    check(result.via === 'share', 'the report says which route was used');
+  }
 
   const help = doc.getElementById('helpDialog').textContent;
   check(/Read the section you are on aloud/.test(help), 'the keyboard help lists the reader shortcut');

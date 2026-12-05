@@ -2,6 +2,30 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.6.0] — 2026-12-05
+
+### Added
+- **The screen stays awake while it speaks.** `navigator.wakeLock` is held from the first spoken word to the last,
+  then released — nothing keeps the screen on when the app is silent. Re-acquired if the tab becomes visible again
+  mid-sentence. Android stops speech when the screen sleeps, which made long readings stop halfway.
+- **↗ Share this section** in the reader card: title, the transcript, and a deep link to the section the reader is
+  on, to `navigator.share` where it exists, otherwise the clipboard, otherwise a visible line to copy. Only ever on
+  an explicit press — nothing leaves the device on its own.
+
+### Fixed
+- **Stop really stops.** A swallowed-utterance retry could fire 1.5 s after the visitor pressed Stop and start
+  speaking again. `stop()` now cancels the pending retry as well as the queue.
+
+### Tests
+- Wake Lock is asserted at the speech boundary (requested while speaking, released when the last sentence ends),
+  the share sheet payload (app name, text, `#section` deep link) is asserted, and a silent-engine run proves that
+  Stop cannot be followed by a late retry.
+
+### Still not adding
+- A service worker / PWA shell: extra files and a cache that would have to stay truthful, for a benefit the single
+  file already gives.
+- Machine-translated content: 20 interface languages are honest; 40 machine-translated science blocks would not be.
+
 ## [5.5.0] — 2026-12-05
 
 ### Added

@@ -43,7 +43,7 @@ const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const OFFLINE = process.env.RELAY_OFFLINE === '1';
 const CORS = process.env.CORS_ORIGIN || '*';
-const VERSION = '5.5.0';
+const VERSION = '5.6.0';
 
 const SWPC = 'https://services.swpc.noaa.gov';
 const TIMERS = {
