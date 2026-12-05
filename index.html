@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-brand="innodata">
+<html lang="en" data-brand="neutral">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -7,7 +7,7 @@
 <meta name="description" content="MSB NASA EARTH VIEW — The Earth Information Jukebox. A zero-dependency 3D Earth and real-time visual-to-audio sonification engine for NASA Earth Information Center and SVS imagery, with Live Earth checks, a merged Scientific Lab (air quality, climate, water &amp; ice, hazards, satellite comparison), live NOAA space weather, planet sunlight, Earth-rotation readouts, ISS passes over your location and 20 languages." />
 <meta name="theme-color" content="#05070f" />
 <meta name="author" content="MSB Creative Studios" />
-<meta name="msb-brand" content="innodata" />
+<meta name="msb-brand" content="neutral" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="MSB NASA EARTH VIEW" />
 <meta property="og:title" content="MSB NASA EARTH VIEW — The Earth Information Jukebox" />
@@ -2052,6 +2052,7 @@
   .audio-guide,
   .sci-tech,
   #myPlacePanel,
+  #sectorPanel,
   #learnPanel,
   #gamePanel {
     grid-column: 1 / -1;
@@ -2097,7 +2098,8 @@
   .tech-card,
   .guide-card,
   .learn-card,
-  .game-panel {
+  .game-panel,
+  .sector-card {
     border: 1px solid var(--border);
     border-radius: 14px;
     box-shadow: var(--e1);
@@ -2105,7 +2107,8 @@
   }
   .tech-card,
   .guide-card,
-  .game-panel { background: var(--card-bg); }
+  .game-panel,
+  .sector-card { background: var(--card-bg); }
   .learn-card { background: var(--card-bg-2); }
 
   .tech-card:hover,
@@ -2357,6 +2360,205 @@
     .panel::before, .learn-card::before { display: none; }
     .panel, .tech-card, .guide-card, .learn-card, .game-panel, .game-opt, dialog { border: 1px solid CanvasText; }
   }
+  /* ---------------------------------------------------------------- section nav */
+  .nav-toggle { gap: 6px; }
+  .nav-toggle[aria-expanded="true"] { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.6); }
+  @media (max-width: 780px) { .nav-toggle span { display: none; } .nav-toggle { width: 44px; padding: 0; } }
+
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    background: rgba(2, 5, 12, 0.62);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    animation: navFade 0.18s ease both;
+  }
+
+  .section-nav {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 120;
+    width: min(310px, 88vw);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel-solid);
+    border-right: 1px solid var(--border-strong);
+    box-shadow: var(--e3);
+    overflow: auto;
+    animation: navIn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  :root[data-theme="light"] .section-nav { background: #ffffff; }
+
+  @keyframes navIn { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes navFade { from { opacity: 0; } to { opacity: 1; } }
+
+  .nav-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 2px 4px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-title {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .nav-list { display: grid; gap: 3px; }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    line-height: 1.25;
+    transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+  }
+  .nav-link i { font-style: normal; width: 20px; text-align: center; font-size: 0.95rem; }
+  .nav-link:hover { background: rgba(56, 189, 248, 0.1); border-color: var(--border); transform: translateX(2px); }
+  .nav-link[aria-current="true"] {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: inset 3px 0 0 0 var(--cyan);
+  }
+  :root[data-theme="light"] .nav-link:hover { background: rgba(29, 95, 209, 0.08); }
+  :root[data-theme="light"] .nav-link[aria-current="true"] { background: rgba(29, 95, 209, 0.12); border-color: rgba(29, 95, 209, 0.45); }
+  .nav-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+  .nav-hint { font-size: 0.7rem; color: var(--ink-3); line-height: 1.5; }
+  .nav-hint kbd {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 1px 5px;
+    background: var(--inset-bg);
+  }
+
+  /* A class selector outranks the user-agent [hidden] rule, so state it here. */
+  .section-nav[hidden], .nav-scrim[hidden] { display: none; }
+
+  body.nav-open { overflow: hidden; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .section-nav, .nav-scrim { animation: none; }
+    .nav-link:hover { transform: none; }
+  }
+  @media (forced-colors: active) {
+    .section-nav { border-right: 1px solid CanvasText; }
+    .nav-link[aria-current="true"] { border: 1px solid CanvasText; }
+  }
+  /* ---------------------------------------------------------------- sectors (11) */
+  .sector-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px 4px;
+  }
+  .sector-bar .btn { font-size: 0.8rem; }
+  .sector-bar #sectorStatus { flex: 1 1 320px; min-width: 0; font-size: 0.76rem; }
+
+  .sector-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px 16px 4px;
+  }
+  @media (min-width: 720px) { .sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1180px) { .sector-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  .sector-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card-bg);
+    box-shadow: var(--e1);
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .sector-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    background: var(--accent-grad);
+    opacity: 0.7;
+  }
+  .sector-card:hover { border-color: var(--border-strong); box-shadow: var(--e2); }
+  .sector-card h4 { margin: 0; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; }
+  .sector-card h4 span { font-size: 1.05rem; }
+  .sector-why { margin: 0; font-size: 0.74rem; line-height: 1.5; color: var(--ink-2); }
+
+  .sector-rows { display: grid; gap: 6px; }
+  .sector-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 10px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: var(--inset-bg);
+    border: 1px solid var(--border);
+  }
+  .sector-row .k {
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    grid-column: 1;
+  }
+  .sector-row .v {
+    grid-column: 2;
+    grid-row: 1;
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .sector-row .v.dim { color: var(--ink-3); font-weight: 500; font-size: 0.8rem; }
+  .sector-row .t {
+    grid-column: 1 / -1;
+    font-size: 0.62rem;
+    color: var(--ink-3);
+    line-height: 1.4;
+  }
+
+  .sector-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .sector-source { font-size: 0.64rem; color: var(--ink-3); letter-spacing: 0.04em; }
+  .sector-say { min-height: 30px; padding: 0 10px; font-size: 0.78rem; }
+
+  .sector-note { padding: 8px 16px 16px; font-size: 0.74rem; }
+  .sci-sub.alert { color: #fca5a5; }
+  :root[data-theme="light"] .sci-sub.alert { color: #b91c1c; }
+  body.hc .sci-sub.alert { color: #ffd7d7; }
+  body.hc .sector-card::before { display: none; }
 </style>
 </head>
 <body>
@@ -2381,6 +2583,8 @@
   </div>
 
   <div class="topbar-right">
+    <button class="btn nav-toggle" id="navToggle" aria-controls="sectionNav" aria-expanded="false"
+      title="Jump to any section (N)" aria-label="Open the section list">☰ <span>Sections</span></button>
     <div class="pills" role="status" aria-live="off">
       <span class="pill" id="pillAudio"><i class="dot"></i><span id="audioStatusText">Audio: standby</span></span>
       <span class="pill" id="pillRender"><i class="dot"></i><span id="renderStatusText">3D: booting</span></span>
@@ -2422,6 +2626,32 @@
     <button class="btn icon" id="fsBtn" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
   </div>
 </header>
+
+<div class="nav-scrim" id="navScrim" hidden></div>
+<aside class="section-nav" id="sectionNav" aria-label="Sections of the app" hidden>
+  <div class="nav-head">
+    <span class="nav-title">Sections</span>
+    <button type="button" class="btn icon ghost" id="navClose" aria-label="Close the section list">✕</button>
+  </div>
+  <nav class="nav-list" id="navList" aria-label="Jump to a section">
+    <a class="nav-link" href="#rtVisualPanel" data-target="rtVisualPanel"><i aria-hidden="true">⚡</i><span>Command Center</span></a>
+    <a class="nav-link" href="#audioGuidePanel" data-target="audioGuidePanel"><i aria-hidden="true">🎧</i><span>Audio guide &amp; voice</span></a>
+    <a class="nav-link" href="#stageTitle" data-target="stageTitle"><i aria-hidden="true">🎛️</i><span>Sonification stage</span></a>
+    <a class="nav-link" href="#jukebox" data-target="jukebox"><i aria-hidden="true">🛰️</i><span>1 · Dataset jukebox</span></a>
+    <a class="nav-link" href="#liveTitle" data-target="liveTitle"><i aria-hidden="true">🌍</i><span>6 · Live Earth</span></a>
+    <a class="nav-link" href="#sciTitle" data-target="sciTitle"><i aria-hidden="true">🔬</i><span>7 · Scientific Lab</span></a>
+    <a class="nav-link" href="#skyTitle" data-target="skyTitle"><i aria-hidden="true">🌌</i><span>8 · Space weather &amp; passes</span></a>
+    <a class="nav-link" href="#sciTechPanel" data-target="sciTechPanel"><i aria-hidden="true">🤖</i><span>9 · Science &amp; Technology</span></a>
+    <a class="nav-link" href="#myPlacePanel" data-target="myPlacePanel"><i aria-hidden="true">📍</i><span>10 · My Place</span></a>
+    <a class="nav-link" href="#sectorPanel" data-target="sectorPanel"><i aria-hidden="true">🌾</i><span>11 · Sectors</span></a>
+    <a class="nav-link" href="#learnPanel" data-target="learnPanel"><i aria-hidden="true">🎓</i><span>12 · Learn</span></a>
+    <a class="nav-link" href="#gamePanel" data-target="gamePanel"><i aria-hidden="true">🎮</i><span>13 · Signal &amp; Orbit</span></a>
+    <a class="nav-link" href="#footerConsent" data-target="footerConsent"><i aria-hidden="true">🔒</i><span>Privacy &amp; terms</span></a>
+  </nav>
+  <div class="nav-foot">
+    <span class="nav-hint">Keyboard: <kbd>N</kbd> opens this list, <kbd>Esc</kbd> closes it.</span>
+  </div>
+</aside>
 
 <main>
   <!-- Real-Time Visual Events & Alerts Command Center (Above the fold) -->
@@ -3362,9 +3592,94 @@
     </div>
   </section>
 
+  <section class="panel sector-panel" id="sectorPanel" aria-labelledby="sectorTitle">
+    <div class="panel-head">
+      <span class="panel-title" id="sectorTitle"><b>11</b> 🌾 Sectors — one coordinate, read the way seven industries read it</span>
+      <span class="panel-meta" id="sectorMeta">Uses the fix from section 10</span>
+    </div>
+    <div class="sector-bar">
+      <button type="button" class="btn btn-primary" id="sectorRefresh">↻ Read all seven</button>
+      <button type="button" class="btn" id="sectorSpeak">🔊 Read the summary</button>
+      <span class="sci-sub" id="sectorStatus" role="status" aria-live="polite">No position yet. Open section 10, press “Locate me” (or type coordinates), then come back — this panel reads the same fix.</span>
+    </div>
+    <div class="sector-grid" id="sectorGrid">
+      <article class="sector-card" id="sector-agri" aria-labelledby="sector-agri-title">
+        <h4 id="sector-agri-title"><span aria-hidden="true">🌾</span> Agriculture</h4>
+        <p class="sector-why">Growing-degree days, soil moisture and the rain that actually fell — the inputs a crop model needs before it can say anything about yield.</p>
+        <div class="sector-rows">
+          <div class="sector-row"><span class="k">GDD, 7 days (base 10 °C)</span><span class="v" id="sec_agriGdd">—</span><span class="t" id="sec_agriGddAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Soil moisture 0–7 cm (m³/m³)</span><span class="v" id="sec_agriSoil">—</span><span class="t" id="sec_agriSoilAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Rain, 7 days (mm)</span><span class="v" id="sec_agriRain">—</span><span class="t" id="sec_agriRainAt">not read yet</span></div>
+        </div>
+        <div class="sector-foot"><span class="sector-source">Open-Meteo forecast</span><button type="button" class="btn sector-say" data-sector="agri" aria-label="Read the Agriculture card aloud">🔊</button></div>
+      </article>
+      <article class="sector-card" id="sector-water" aria-labelledby="sector-water-title">
+        <h4 id="sector-water-title"><span aria-hidden="true">💧</span> Water</h4>
+        <p class="sector-why">A simple seven-day balance between rainfall and evaporation demand, plus the river discharge the flood API reports for the nearest river grid point.</p>
+        <div class="sector-rows">
+          <div class="sector-row"><span class="k">Rain, 7 days (mm)</span><span class="v" id="sec_waterRain">—</span><span class="t" id="sec_waterRainAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Evaporation demand ET₀, 7 days (mm)</span><span class="v" id="sec_waterEt0">—</span><span class="t" id="sec_waterEt0At">not read yet</span></div>
+          <div class="sector-row"><span class="k">River discharge (m³/s)</span><span class="v" id="sec_waterRiver">—</span><span class="t" id="sec_waterRiverAt">not read yet</span></div>
+        </div>
+        <div class="sector-foot"><span class="sector-source">Open-Meteo forecast + flood</span><button type="button" class="btn sector-say" data-sector="water" aria-label="Read the Water card aloud">🔊</button></div>
+      </article>
+      <article class="sector-card" id="sector-energy" aria-labelledby="sector-energy-title">
+        <h4 id="sector-energy-title"><span aria-hidden="true">⚡</span> Energy</h4>
+        <p class="sector-why">Solar irradiance and wind are the raw resource; this is not a generation forecast, because that needs panel area, orientation and turbine curves you have not given it.</p>
+        <div class="sector-rows">
+          <div class="sector-row"><span class="k">Solar energy today (kWh/m²)</span><span class="v" id="sec_energySolar">—</span><span class="t" id="sec_energySolarAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Wind at 10 m now (km/h)</span><span class="v" id="sec_energyWind">—</span><span class="t" id="sec_energyWindAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Cloud cover now (%)</span><span class="v" id="sec_energyCloud">—</span><span class="t" id="sec_energyCloudAt">not read yet</span></div>
+        </div>
+        <div class="sector-foot"><span class="sector-source">Open-Meteo forecast</span><button type="button" class="btn sector-say" data-sector="energy" aria-label="Read the Energy card aloud">🔊</button></div>
+      </article>
+      <article class="sector-card" id="sector-air" aria-labelledby="sector-air-title">
+        <h4 id="sector-air-title"><span aria-hidden="true">🫁</span> Air & health</h4>
+        <p class="sector-why">The air you breathe and the ultraviolet you are exposed to, on the same day, for the same coordinate.</p>
+        <div class="sector-rows">
+          <div class="sector-row"><span class="k">US Air Quality Index</span><span class="v" id="sec_airAqi">—</span><span class="t" id="sec_airAqiAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">PM2.5 (µg/m³)</span><span class="v" id="sec_airPm">—</span><span class="t" id="sec_airPmAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">UV index, today’s peak</span><span class="v" id="sec_airUv">—</span><span class="t" id="sec_airUvAt">not read yet</span></div>
+        </div>
+        <div class="sector-foot"><span class="sector-source">Open-Meteo air quality</span><button type="button" class="btn sector-say" data-sector="air" aria-label="Read the Air & health card aloud">🔊</button></div>
+      </article>
+      <article class="sector-card" id="sector-coast" aria-labelledby="sector-coast-title">
+        <h4 id="sector-coast-title"><span aria-hidden="true">🌊</span> Coasts & oceans</h4>
+        <p class="sector-why">Wave height, sea-surface temperature and swell period at the nearest marine grid point — or an honest “no marine grid” when the coordinate is inland.</p>
+        <div class="sector-rows">
+          <div class="sector-row"><span class="k">Wave height (m)</span><span class="v" id="sec_coastWave">—</span><span class="t" id="sec_coastWaveAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Sea-surface temperature (°C)</span><span class="v" id="sec_coastSst">—</span><span class="t" id="sec_coastSstAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Swell period (s)</span><span class="v" id="sec_coastSwell">—</span><span class="t" id="sec_coastSwellAt">not read yet</span></div>
+        </div>
+        <div class="sector-foot"><span class="sector-source">Open-Meteo marine</span><button type="button" class="btn sector-say" data-sector="coast" aria-label="Read the Coasts & oceans card aloud">🔊</button></div>
+      </article>
+      <article class="sector-card" id="sector-fire" aria-labelledby="sector-fire-title">
+        <h4 id="sector-fire-title"><span aria-hidden="true">🔥</span> Forests & fire weather</h4>
+        <p class="sector-why">Three measured indicators — days since meaningful rain, relative humidity and wind — that fire behaviour models use. This is not the official Fire Weather Index.</p>
+        <div class="sector-rows">
+          <div class="sector-row"><span class="k">Days since ≥ 1 mm rain</span><span class="v" id="sec_fireDry">—</span><span class="t" id="sec_fireDryAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Relative humidity now (%)</span><span class="v" id="sec_fireRh">—</span><span class="t" id="sec_fireRhAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Wind at 10 m now (km/h)</span><span class="v" id="sec_fireWind">—</span><span class="t" id="sec_fireWindAt">not read yet</span></div>
+        </div>
+        <div class="sector-foot"><span class="sector-source">Open-Meteo forecast</span><button type="button" class="btn sector-say" data-sector="fire" aria-label="Read the Forests & fire weather card aloud">🔊</button></div>
+      </article>
+      <article class="sector-card" id="sector-city" aria-labelledby="sector-city-title">
+        <h4 id="sector-city-title"><span aria-hidden="true">🏙️</span> Cities & heat</h4>
+        <p class="sector-why">Daytime peak, tonight’s minimum and how many hours in the next day cross 35 °C — the numbers a heat-action plan is built on.</p>
+        <div class="sector-rows">
+          <div class="sector-row"><span class="k">Maximum today (°C)</span><span class="v" id="sec_cityMax">—</span><span class="t" id="sec_cityMaxAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Minimum tonight (°C)</span><span class="v" id="sec_cityMin">—</span><span class="t" id="sec_cityMinAt">not read yet</span></div>
+          <div class="sector-row"><span class="k">Hours ≥ 35 °C, next 24 h</span><span class="v" id="sec_cityHot">—</span><span class="t" id="sec_cityHotAt">not read yet</span></div>
+        </div>
+        <div class="sector-foot"><span class="sector-source">Open-Meteo forecast</span><button type="button" class="btn sector-say" data-sector="city" aria-label="Read the Cities & heat card aloud">🔊</button></div>
+      </article>
+    </div>
+    <p class="sci-sub sector-note">Every value above comes from Open-Meteo for the coordinate in section 10, and each one prints the time it is <em>for</em>. These are measured inputs, not forecasts of yield, generation, risk or health outcomes — a model still has to be added, and this page does not pretend to be one.</p>
+  </section>
+
   <section class="panel" id="learnPanel" aria-labelledby="learnTitle">
     <div class="panel-head">
-      <span class="panel-title" id="learnTitle"><b>11</b> 🎓 Learn — nine short lessons, each tied to a real number</span>
+      <span class="panel-title" id="learnTitle"><b>12</b> 🎓 Learn — nine short lessons, each tied to a real number</span>
       <span class="panel-meta" id="learnMeta">Text first, audio optional</span>
     </div>
     <p class="sci-sub">Every lesson below is written out in full as text, so nothing depends on hearing it. Where a lesson can use your own
@@ -3378,7 +3693,7 @@
 
   <section class="panel" id="gamePanel" aria-labelledby="gameTitle">
     <div class="panel-head">
-      <span class="panel-title" id="gameTitle"><b>12</b> 🎮 Signal &amp; Orbit — a game about real science and engineering</span>
+      <span class="panel-title" id="gameTitle"><b>13</b> 🎮 Signal &amp; Orbit — a game about real science and engineering</span>
       <span class="panel-meta" id="gameMeta">Level 1 · Explorer</span>
     </div>
     <p class="sci-sub">Four levels, from "which gas is most of the air" to deriving an orbital period by hand. Every answer is explained,
@@ -3482,7 +3797,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.2.0</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.3.0</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -3636,6 +3951,7 @@
         <kbd>F</kbd><span>Fullscreen</span>
         <kbd>L</kbd><span>Switch between the dark and daylight themes</span>
         <kbd>H</kbd><span>Open this help</span>
+        <kbd>N</kbd><span>Open the section list (jump to any panel)</span>
         <kbd>Esc</kbd><span>Close dialogs and menus</span>
       </div>
     </div>
@@ -3715,32 +4031,19 @@
     : false;
 
   // ---------------------------------------------------------------- brand
-  /* One engine, two published variants. `data-brand` on <html> selects the
-     badge shown in the header, the disclosures and the footer. `?brand=` or a
-     stored `msb-brand` can override it at runtime, so a hosted copy can flip
-     between the hackathon entry and the neutral open-source build without a
-     rebuild. See tools/make-variant.mjs. */
+  /* One build, one identity: an open-source Earth science project by MSB
+     Creative Studios. `data-brand` stays on <html> because the stylesheet and
+     the checks key off it, but there is exactly one value and no event to
+     switch to. Any `msb-brand` left in storage by an older build is cleared. */
   const BRANDS = {
-    innodata: {
-      chip: 'InnoData Hackathon 2026',
-      long: 'InnoData Hackathon 2026 · Team MSB Creative Studios'
-    },
     neutral: {
       chip: 'Open-source Earth science',
       long: 'Open-source Earth science · MSB Creative Studios'
     }
   };
   const BRAND = (() => {
-    let key = document.documentElement.getAttribute('data-brand') || 'neutral';
-    try {
-      const q = new URLSearchParams(location.search).get('brand');
-      if (q && BRANDS[q]) { key = q; localStorage.setItem('msb-brand', q); }
-      else if (!q) {
-        const saved = localStorage.getItem('msb-brand');
-        if (saved && BRANDS[saved]) key = saved;
-      }
-    } catch (err) { /* storage or URLSearchParams blocked: keep the markup value */ }
-    if (!BRANDS[key]) key = 'neutral';
+    const key = 'neutral';
+    try { localStorage.removeItem('msb-brand'); } catch (err) { /* storage blocked */ }
     document.documentElement.setAttribute('data-brand', key);
     return Object.assign({ key }, BRANDS[key]);
   })();
@@ -11220,7 +11523,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.2.0',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.3.0',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -11476,8 +11779,8 @@
       },
       {
         id: 'brand',
-        keys: [/who (made|built)|credit|licen|team|msb|brand|innodata|hackathon|nasa app/i],
-        answer: (r) => 'Built by MSB Creative Studios. This build is the ' + (r && window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand === 'innodata' ? 'InnoData Hackathon 2026 entry' : 'neutral open-source build') + '; the same engine publishes both variants, selected by the brand attribute on the page. It uses public NASA, NOAA, JMA, USGS and Open-Meteo data with credit, and it is released under the MIT licence. It is an educational and artistic project, not an official NASA product, and NASA has not endorsed it.'
+        keys: [/who (made|built)|credit|licen|team|msb|brand|nasa app/i],
+        answer: () => 'Built by MSB Creative Studios as an open-source Earth science project, released under the MIT licence. It uses public NASA, NOAA, JMA, USGS and Open-Meteo data with credit, and it is an educational and artistic project — not an official NASA product, and NASA has not endorsed it.'
       },
       {
         id: 'accuracy',
@@ -11487,7 +11790,7 @@
       {
         id: 'whatsnew',
         keys: [/what.s new|version|changelog|5\.0|v5/i],
-        answer: () => 'Version 5.2.0 gives every panel one design language: shared surface, elevation and typography tokens, a gradient section badge, unified controls and focus rings, full-width sections 9–12, and light, high-contrast and forced-colours variants of all of it. Version 5.1.0 adds an audio tour with twelve stops, real-time voice chat with a typed fallback, a My Place panel with precise coordinates and the time of every reading, nine lessons, the Signal & Orbit game across four levels, and a privacy step with an explicit agreement. Version 5.0.0 removed the event branding, added this Science & Technology panel with an offline assistant plus optional live model, added a real-time push relay with server-sent events and polling fallback, and deleted every fabricated value (demo events, random sparklines, invented solar wind and air-quality numbers). It also fixed the AQI maths and time-zone indexing, the broken CSV export, keyboard access to the charts, the footer/version drift, and made Record capture video as the docs always claimed. See CHANGELOG.md for the detail.'
+        answer: () => 'Version 5.3.0 adds a section list you can open from the header (or with N) that jumps straight to any panel, a Sectors panel that reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities, and removes the last trace of the old event identity so the build is purely the open-source project. Version 5.2.0 gives every panel one design language: shared surface, elevation and typography tokens, a gradient section badge, unified controls and focus rings, full-width sections 9–12, and light, high-contrast and forced-colours variants of all of it. Version 5.1.0 adds an audio tour with twelve stops, real-time voice chat with a typed fallback, a My Place panel with precise coordinates and the time of every reading, nine lessons, the Signal & Orbit game across four levels, and a privacy step with an explicit agreement. Version 5.0.0 removed the event branding, added this Science & Technology panel with an offline assistant plus optional live model, added a real-time push relay with server-sent events and polling fallback, and deleted every fabricated value (demo events, random sparklines, invented solar wind and air-quality numbers). It also fixed the AQI maths and time-zone indexing, the broken CSV export, keyboard access to the charts, the footer/version drift, and made Record capture video as the docs always claimed. See CHANGELOG.md for the detail.'
       },
       {
         id: 'listen',
@@ -12076,6 +12379,7 @@
       paintPosition();
       paintComputed();
       status('Fix received at ' + clockUtc(pos.at) + '. Reading air, weather and the place name…', '');
+      document.dispatchEvent(new CustomEvent('msb:place', { detail: { lat, lon, at: pos.at } }));
       if (window.__msbConsent && !window.__msbConsent.allowed) {
         status('Privacy terms are not accepted yet, so no third-party request was made. Open “Privacy & terms” in the footer.', 'alert');
         return;
@@ -12644,6 +12948,416 @@
   window.msbLearn = Learn;
   window.msbGame = Game;
 
+  // ---------------------------------------------------------------- sectors (11)
+  /* Seven ways to read one coordinate. Everything here is measured or a stated
+     derivation from Open-Meteo; nothing is a yield, generation or risk forecast.
+     A failed call prints "unavailable" on the cards that needed it. */
+  const Sectors = (() => {
+    const el = {
+      grid: document.getElementById('sectorGrid'),
+      status: document.getElementById('sectorStatus'),
+      refresh: document.getElementById('sectorRefresh'),
+      speak: document.getElementById('sectorSpeak'),
+      meta: document.getElementById('sectorMeta')
+    };
+    if (!el.grid) return { refresh: () => {}, summary: () => null };
+
+    const NAMES = [
+      ['agri', 'Agriculture'], ['water', 'Water'], ['energy', 'Energy'], ['air', 'Air and health'],
+      ['coast', 'Coasts and oceans'], ['fire', 'Forests and fire weather'], ['city', 'Cities and heat']
+    ];
+    let busy = false;
+    let last = null;   // { at, lat, lon, lines: [] }
+
+    const set = (id, value, at) => {
+      const v = document.getElementById(id);
+      const t = document.getElementById(id + 'At');
+      if (v) {
+        v.textContent = value;
+        v.classList.toggle('dim', /unavailable|not read|no fix/i.test(value));
+      }
+      if (t && at) t.textContent = at;
+    };
+    const status = (text, kind) => {
+      if (!el.status) return;
+      el.status.textContent = text;
+      el.status.className = 'sci-sub' + (kind ? ' ' + kind : '');
+    };
+    const clock = (ms) => new Date(ms).toISOString().slice(11, 16) + ' UTC';
+    const isNumOrNull = (v) => v == null || Number.isFinite(Number(v));
+
+    async function getJSON(url, ms) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms || 9000);
+      try {
+        const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function coords() {
+      const fix = window.MyPlace && window.MyPlace.summary ? window.MyPlace.summary() : null;
+      if (!fix) return null;
+      return { lat: Number(fix.latitude), lon: Number(fix.longitude), at: fix.fixAt, name: fix.placeName };
+    }
+
+    /* Sum a daily series, ignoring nulls; returns null when nothing is usable. */
+    function sumSeries(list) {
+      if (!Array.isArray(list)) return null;
+      let total = 0;
+      let used = 0;
+      list.forEach((v) => { if (v != null && Number.isFinite(Number(v))) { total += Number(v); used += 1; } });
+      return used ? total : null;
+    }
+    function lastValue(list) {
+      if (!Array.isArray(list) || !list.length) return null;
+      for (let i = list.length - 1; i >= 0; i--) if (list[i] != null && Number.isFinite(Number(list[i]))) return Number(list[i]);
+      return null;
+    }
+    function valueAt(list, index) {
+      if (!Array.isArray(list) || index < 0 || index >= list.length) return null;
+      const v = list[index];
+      return v != null && Number.isFinite(Number(v)) ? Number(v) : null;
+    }
+
+    function paintWeather(j, when) {
+      const d = j.daily || {};
+      const c = j.current || {};
+      const tz = j.timezone_abbreviation || 'local';
+      const day = (d.time && d.time[0]) || 'today';
+
+      // agriculture
+      const tmax = Array.isArray(d.temperature_2m_max) ? d.temperature_2m_max.slice(0, 7) : [];
+      const tmin = Array.isArray(d.temperature_2m_min) ? d.temperature_2m_min.slice(0, 7) : [];
+      let gdd = null;
+      if (tmax.length && tmin.length) {
+        gdd = 0;
+        let ok = false;
+        for (let i = 0; i < Math.min(tmax.length, tmin.length); i++) {
+          if (tmax[i] == null || tmin[i] == null) continue;
+          const mean = (Number(tmax[i]) + Number(tmin[i])) / 2;
+          gdd += Math.max(0, mean - 10);
+          ok = true;
+        }
+        if (!ok) gdd = null;
+      }
+      set('sec_agriGdd', gdd == null ? 'unavailable' : gdd.toFixed(1), 'base 10 °C · ' + (d.time ? d.time[0] + ' → ' + d.time[6] : when));
+      const soil = valueAt(j.hourly && j.hourly.soil_moisture_0_to_7cm, 0);
+      const soilAt = (j.hourly && j.hourly.time && j.hourly.time[0]) ? j.hourly.time[0].slice(11, 16) + ' ' + tz : when;
+      set('sec_agriSoil', soil == null ? 'unavailable' : soil.toFixed(3), 'hourly value for ' + soilAt);
+      const rain7 = sumSeries(d.precipitation_sum);
+      set('sec_agriRain', rain7 == null ? 'unavailable' : rain7.toFixed(1) + ' mm', day + ' onwards · ' + tz);
+
+      // water
+      set('sec_waterRain', rain7 == null ? 'unavailable' : rain7.toFixed(1) + ' mm', day + ' onwards · ' + tz);
+      const et0 = sumSeries(d.et0_fao_evapotranspiration);
+      set('sec_waterEt0', et0 == null ? 'unavailable' : et0.toFixed(1) + ' mm', 'FAO reference crop · ' + day);
+
+      // energy
+      const mj = valueAt(d.shortwave_radiation_sum, 0);
+      set('sec_energySolar', mj == null ? 'unavailable' : (mj / 3.6).toFixed(2) + ' kWh/m²', day + ' · ' + tz);
+      const cwind = c.wind_speed_10m != null ? Number(c.wind_speed_10m) : valueAt(j.hourly && j.hourly.wind_speed_10m, 0);
+      set('sec_energyWind', cwind == null ? 'unavailable' : Math.round(cwind) + ' km/h', 'now · ' + (c.time ? c.time.slice(11, 16) + ' ' + tz : when));
+      const ccloud = c.cloud_cover != null ? Number(c.cloud_cover) : valueAt(j.hourly && j.hourly.cloud_cover, 0);
+      set('sec_energyCloud', ccloud == null ? 'unavailable' : Math.round(ccloud) + '%', c.time ? c.time.slice(11, 16) + ' ' + tz : when);
+
+      // fire weather
+      const prec = Array.isArray(d.precipitation_sum) ? d.precipitation_sum : [];
+      let dry = null;
+      if (prec.length) {
+        dry = 0;
+        for (let i = 0; i < prec.length; i++) {
+          const v = prec[i];
+          if (v == null) break;
+          if (Number(v) >= 1) break;
+          dry += 1;
+        }
+      }
+      set('sec_fireDry', dry == null ? 'unavailable' : (dry >= prec.length ? '≥ ' + dry + ' (no rain in the window)' : String(dry)), 'counted from ' + (d.time ? d.time[0] : when));
+      const rh = c.relative_humidity_2m != null ? Number(c.relative_humidity_2m) : valueAt(j.hourly && j.hourly.relative_humidity_2m, 0);
+      set('sec_fireRh', rh == null ? 'unavailable' : Math.round(rh) + '%', 'now · ' + (c.time ? c.time.slice(11, 16) + ' ' + tz : when));
+      set('sec_fireWind', cwind == null ? 'unavailable' : Math.round(cwind) + ' km/h', 'now · ' + (c.time ? c.time.slice(11, 16) + ' ' + tz : when));
+
+      // cities and heat
+      const tmaxToday = valueAt(d.temperature_2m_max, 0);
+      set('sec_cityMax', tmaxToday == null ? 'unavailable' : tmaxToday.toFixed(1) + ' °C',
+        day + ' · ' + tz + (appMax != null ? ' · feels like ' + appMax.toFixed(0) + ' °C' : ''));
+      const tminTonight = valueAt(d.temperature_2m_min, 0);
+      set('sec_cityMin', tminTonight == null ? 'unavailable' : tminTonight.toFixed(0) + ' °C', (d.time && d.time[1] ? d.time[1] : day) + ' · ' + tz);
+      const appMax = valueAt(d.apparent_temperature_max, 0);
+      const hourlyT = (j.hourly && j.hourly.temperature_2m) || [];
+      const hourlyTime = (j.hourly && j.hourly.time) || [];
+      let hot = null;
+      if (hourlyT.length) {
+        const nowHour = (c.time || '').slice(0, 13);
+        let start = 0;
+        if (nowHour) {
+          for (let i = 0; i < hourlyTime.length; i++) {
+            if (String(hourlyTime[i]).slice(0, 13) <= nowHour) start = i; else break;
+          }
+        }
+        hot = 0;
+        let counted = 0;
+        for (let i = start; i < hourlyT.length && counted < 24; i++) {
+          if (hourlyT[i] == null) continue;
+          counted += 1;
+          if (Number(hourlyT[i]) >= 35) hot += 1;
+        }
+        if (!counted) hot = null;
+      }
+      set('sec_cityHot', hot == null ? 'unavailable' : String(hot), '24 h from ' + ((c.time || (hourlyTime[0] || '')).slice(0, 13).replace('T', ' ') || 'now') + ' ' + tz);
+    }
+
+    function paintAir(j, when) {
+      const c = j.current || {};
+      const tz = j.timezone_abbreviation || 'local';
+      const aqi = c.us_aqi != null ? Number(c.us_aqi) : (j.hourly && j.hourly.us_aqi ? lastValue(j.hourly.us_aqi) : null);
+      const pm = c.pm2_5 != null ? Number(c.pm2_5) : (j.hourly && j.hourly.pm2_5 ? lastValue(j.hourly.pm2_5) : null);
+      const at = c.time ? c.time.slice(11, 16) + ' ' + tz : when;
+      set('sec_airAqi', aqi == null ? 'unavailable' : String(Math.round(aqi)), 'Open-Meteo · ' + at);
+      set('sec_airPm', pm == null ? 'unavailable' : pm.toFixed(1) + ' µg/m³', 'Open-Meteo · ' + at);
+      const uv = c.uv_index != null ? Number(c.uv_index) : (j.hourly && j.hourly.uv_index ? lastValue(j.hourly.uv_index) : null);
+      set('sec_airUv', uv == null ? 'unavailable' : uv.toFixed(1), 'Open-Meteo · ' + at);
+    }
+
+    function paintMarine(j, when) {
+      const c = j.current || {};
+      const tz = j.timezone_abbreviation || 'local';
+      const at = c.time ? c.time.slice(11, 16) + ' ' + tz : when;
+      const wave = c.wave_height != null ? Number(c.wave_height) : null;
+      const sst = c.sea_surface_temperature != null ? Number(c.sea_surface_temperature) : null;
+      const swell = c.swell_wave_period != null ? Number(c.swell_wave_period) : null;
+      if (wave == null && sst == null) {
+        ['sec_coastWave', 'sec_coastSst', 'sec_coastSwell'].forEach((id) => set(id, 'unavailable', 'no marine grid at this coordinate'));
+        return;
+      }
+      set('sec_coastWave', wave == null ? 'unavailable' : wave.toFixed(2) + ' m', 'Open-Meteo marine · ' + at);
+      set('sec_coastSst', sst == null ? 'unavailable' : sst.toFixed(1) + ' °C', 'Open-Meteo marine · ' + at);
+      set('sec_coastSwell', swell == null ? 'unavailable' : swell.toFixed(1) + ' s', 'Open-Meteo marine · ' + at);
+    }
+
+    function paintFlood(j, when) {
+      const d = j.daily || {};
+      const series = d.river_discharge || [];
+      const today = valueAt(series, 0);
+      if (today == null) {
+        set('sec_waterRiver', 'unavailable', 'no river grid at this coordinate');
+        return;
+      }
+      const peak = Math.max.apply(null, series.filter((v) => v != null && Number.isFinite(Number(v))).map(Number));
+      set('sec_waterRiver', today.toFixed(1) + ' m³/s', 'Open-Meteo flood · ' + (d.time && d.time[0] ? d.time[0] : when)
+        + (Number.isFinite(peak) ? ' · 7-day peak ' + peak.toFixed(1) : ''));
+    }
+
+    async function refresh() {
+      if (busy) return null;
+      const fix = coords();
+      if (!fix) {
+        status('No position yet. Open section 10, press “Locate me” (or type coordinates), and this panel fills in automatically.', 'alert');
+        if (el.meta) el.meta.textContent = 'Waiting for a fix';
+        return null;
+      }
+      if (window.__msbConsent && !window.__msbConsent.allowed) {
+        status('The privacy terms are not accepted, so no sector data is fetched. Accept them in “Privacy & terms” and press Read all seven.', 'alert');
+        return null;
+      }
+      busy = true;
+      const q = 'latitude=' + fix.lat + '&longitude=' + fix.lon;
+      status('Reading seven sectors for ' + fix.lat.toFixed(4) + '°, ' + fix.lon.toFixed(4) + '°…', '');
+      const weatherUrl = 'https://api.open-meteo.com/v1/forecast?' + q
+        + '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration,shortwave_radiation_sum,apparent_temperature_max'
+        + '&hourly=soil_moisture_0_to_7cm,wind_speed_10m,relative_humidity_2m,cloud_cover,temperature_2m'
+        + '&current=temperature_2m,relative_humidity_2m,wind_speed_10m,cloud_cover&timezone=auto&forecast_days=8';
+      const airUrl = 'https://air-quality-api.open-meteo.com/v1/air-quality?' + q
+        + '&current=pm2_5,us_aqi,uv_index&timezone=auto';
+      const marineUrl = 'https://marine-api.open-meteo.com/v1/marine?' + q
+        + '&current=wave_height,sea_surface_temperature,swell_wave_period&timezone=auto';
+      const floodUrl = 'https://flood-api.open-meteo.com/v1/flood?' + q + '&daily=river_discharge&forecast_days=7';
+
+      const when = clock(Date.now());
+      const results = await Promise.allSettled([getJSON(weatherUrl), getJSON(airUrl), getJSON(marineUrl), getJSON(floodUrl)]);
+      const [weather, air, marine, flood] = results;
+
+      if (weather.status === 'fulfilled') paintWeather(weather.value, when);
+      else {
+        ['sec_agriGdd', 'sec_agriSoil', 'sec_agriRain', 'sec_waterRain', 'sec_waterEt0', 'sec_energySolar', 'sec_energyWind',
+          'sec_energyCloud', 'sec_fireDry', 'sec_fireRh', 'sec_fireWind', 'sec_cityMax', 'sec_cityMin', 'sec_cityHot']
+          .forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
+      }
+      if (air.status === 'fulfilled') paintAir(air.value, when);
+      else ['sec_airAqi', 'sec_airPm', 'sec_airUv'].forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
+      if (marine.status === 'fulfilled') paintMarine(marine.value, when);
+      else ['sec_coastWave', 'sec_coastSst', 'sec_coastSwell'].forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
+      if (flood.status === 'fulfilled') paintFlood(flood.value, when);
+      else set('sec_waterRiver', 'unavailable', 'Open-Meteo did not answer');
+
+      busy = false;
+      const okCount = results.filter((r) => r.status === 'fulfilled').length;
+      if (el.meta) el.meta.textContent = 'Fix ' + fix.lat.toFixed(4) + '°, ' + fix.lon.toFixed(4) + '° · read ' + clock(Date.now());
+      if (okCount) {
+        const balance = document.getElementById('sectorStatus');
+        if (balance) status('Seven sectors read for ' + fix.lat.toFixed(4) + '°, ' + fix.lon.toFixed(4) + '° at ' + clock(Date.now())
+          + '. ' + (okCount < 4 ? (4 - okCount) + ' of the four Open-Meteo services did not answer, so those cards say unavailable.' : 'All four Open-Meteo services answered.'), '');
+      } else {
+        status('None of the four Open-Meteo services answered. Every card says unavailable rather than showing a guess — check the connection, or accept the privacy terms if you have not.', 'alert');
+      }
+      last = { at: Date.now(), lat: fix.lat, lon: fix.lon };
+      return last;
+    }
+
+    const CARD_KEYS = {
+      agri: ['sec_agriGdd', 'sec_agriSoil', 'sec_agriRain'],
+      water: ['sec_waterRain', 'sec_waterEt0', 'sec_waterRiver'],
+      energy: ['sec_energySolar', 'sec_energyWind', 'sec_energyCloud'],
+      air: ['sec_airAqi', 'sec_airPm', 'sec_airUv'],
+      coast: ['sec_coastWave', 'sec_coastSst', 'sec_coastSwell'],
+      fire: ['sec_fireDry', 'sec_fireRh', 'sec_fireWind'],
+      city: ['sec_cityMax', 'sec_cityMin', 'sec_cityHot']
+    };
+
+    function cardText(id) {
+      const parts = CARD_KEYS[id].map((key) => {
+        const v = document.getElementById(key);
+        const t = document.getElementById(key + 'At');
+        const label = v && v.parentNode ? v.parentNode.querySelector('.k').textContent : key;
+        return label + ': ' + (v ? v.textContent : 'unavailable') + (t ? ', ' + t.textContent : '');
+      });
+      const name = (NAMES.find((n) => n[0] === id) || [, id])[1];
+      return name + '. ' + parts.join('. ') + '.';
+    }
+
+    function summary() {
+      if (!last) return null;
+      return NAMES.map(([id, name]) => ({ id, name, text: cardText(id) }));
+    }
+
+    function speak(id) {
+      const text = id ? cardText(id) : (summary() || []).map((s) => s.text).join(' ');
+      if (!text) {
+        status('Nothing to read yet — press “Read all seven” first.', 'alert');
+        return;
+      }
+      if (window.msbVoice) window.msbVoice.speak(text, { interrupt: true });
+    }
+
+    if (el.refresh) el.refresh.addEventListener('click', () => { refresh().catch(() => {}); });
+    if (el.speak) el.speak.addEventListener('click', () => speak(null));
+    el.grid.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.sector-say');
+      if (btn) speak(btn.getAttribute('data-sector'));
+    });
+    /* A new fix in section 10 fills this panel without another button press. */
+    document.addEventListener('msb:place', () => { refresh().catch(() => {}); });
+
+    return { refresh, summary, speak, coords };
+  })();
+  window.msbSectors = Sectors;
+
+  // ---------------------------------------------------------------- section nav
+  /* A real index of the page: a drawer that lists every section, highlights the
+     one you are reading, closes on Esc or on a click, and returns focus to the
+     button that opened it. The links are plain anchors, so they work even if
+     this script never runs. */
+  const SectionNav = (() => {
+    const nav = document.getElementById('sectionNav');
+    const toggleBtn = document.getElementById('navToggle');
+    const closeBtn = document.getElementById('navClose');
+    const scrim = document.getElementById('navScrim');
+    const list = document.getElementById('navList');
+    if (!nav || !toggleBtn || !list) return { open: () => {}, close: () => {}, toggle: () => {}, isOpen: () => false };
+
+    const links = Array.from(list.querySelectorAll('.nav-link'));
+    let lastFocus = null;
+
+    const isOpen = () => !nav.hidden;
+
+    function open() {
+      lastFocus = document.activeElement;
+      nav.hidden = false;
+      if (scrim) scrim.hidden = false;
+      document.body.classList.add('nav-open');
+      toggleBtn.setAttribute('aria-expanded', 'true');
+      const first = links[0];
+      if (first && first.focus) first.focus();
+      markCurrent();
+    }
+
+    function close() {
+      if (!isOpen()) return;
+      nav.hidden = true;
+      if (scrim) scrim.hidden = true;
+      document.body.classList.remove('nav-open');
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+    }
+
+    function toggle() { if (isOpen()) close(); else open(); }
+
+    /* The section whose middle crosses the middle of the viewport wins. */
+    function markCurrent() {
+      if (!('IntersectionObserver' in window)) return;
+      const targets = links
+        .map((a) => ({ a, el: document.getElementById(a.getAttribute('data-target')) }))
+        .filter((t) => t.el);
+      const visible = new Map();
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const match = links.find((a) => document.getElementById(a.getAttribute('data-target')) === entry.target);
+          if (!match) return;
+          if (entry.isIntersecting) visible.set(entry.target, entry.intersectionRatio);
+          else visible.delete(entry.target);
+          if (!visible.size) return;
+          let best = null;
+          let bestRatio = -1;
+          visible.forEach((ratio, el) => { if (ratio > bestRatio) { bestRatio = ratio; best = el; } });
+          links.forEach((a) => {
+            const on = best && document.getElementById(a.getAttribute('data-target')) === best;
+            if (on) a.setAttribute('aria-current', 'true');
+            else a.removeAttribute('aria-current');
+          });
+        });
+      }, { rootMargin: '-45% 0px -45% 0px', threshold: [0, 0.01, 0.25, 0.6] });
+      targets.forEach((t) => io.observe(t.el));
+    }
+
+    toggleBtn.addEventListener('click', toggle);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    if (scrim) scrim.addEventListener('click', close);
+
+    list.addEventListener('click', (ev) => {
+      const link = ev.target.closest('.nav-link');
+      if (!link) return;
+      const id = link.getAttribute('data-target');
+      const target = id && document.getElementById(id);
+      if (target) {
+        ev.preventDefault();
+        close();
+        if (target.tagName === 'BUTTON') { target.click(); return; }
+        try { target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); } catch (err) { location.hash = '#' + id; }
+        if (history.replaceState) history.replaceState(null, '', '#' + id);
+        target.classList.add('tour-focus');
+        setTimeout(() => target.classList.remove('tour-focus'), 1800);
+        if (target.tabIndex < 0 && target.setAttribute) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
+      } else {
+        close();
+      }
+    });
+
+    document.addEventListener('keydown', (ev) => {
+      const t = ev.target;
+      if (t && t.closest && t.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === 'Escape' && isOpen()) { ev.preventDefault(); close(); return; }
+      if ((ev.key === 'n' || ev.key === 'N') && !isOpen()) { ev.preventDefault(); open(); }
+    });
+
+    return { open, close, toggle, isOpen, links };
+  })();
+  window.msbNav = SectionNav;
+
   // ---------------------------------------------------------------- boot
   function init() {
     buildStaticAssets();
@@ -12736,7 +13450,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.2.0',
+    version: '5.3.0',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),

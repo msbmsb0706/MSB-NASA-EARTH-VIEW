@@ -6,17 +6,10 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.2.0** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.3.0** · works in a normal browser · no account, no installation, no tracking.
 
-Published in two variants from one engine:
-
-| File | Badge | What it is |
-| --- | --- | --- |
-| `index.html` | **InnoData Hackathon 2026** | The event entry |
-| `neutral.html` | **Open-source Earth science** | The same app with no event framing |
-
-`neutral.html` is generated — edit `index.html` and run `npm run build`. The badge, disclosures and footer
-follow `data-brand` on `<html>`; `?brand=neutral` overrides it at runtime.
+One build, one identity: an **open-source Earth science project** by MSB Creative Studios. There is no event
+badge, no second variant and no runtime brand switch to explain — `index.html` is the whole app.
 
 > NASA, NOAA, JMA, USGS and Open-Meteo data are used **with credit**. This is an educational and artistic
 > project, not an official NASA product, and NASA has not endorsed it.
@@ -113,12 +106,20 @@ There are no wrong buttons. Everything can be stopped, reset or replayed.
 | **9 · Science & Technology** | 9.1 live science and technology signals · 9.2 the **Ask the Earth** assistant | Read the transport, Kp, quake, EONET, air and ISS values; ask questions; optionally add your own model key |
 | **🎧 Audio guide & tour** | A spoken guide with 12 stops, a stop list on screen, rate and voice choice | Walk the whole page by ear; every spoken line is also written down |
 | **10 · My Place** | Precise coordinates plus local readings, each with the time it arrived | Locate yourself, read air/weather/sun/dip/ISS pass, hear your place, copy the coordinates |
-| **11 · Learn** | Nine short lessons tied to real numbers | Read or listen; "Show me" highlights the panel a lesson refers to |
-| **12 · Signal & Orbit** | A science and engineering game across four levels | Answer five questions a round, get every answer explained, keep your best score locally |
+| **11 · Sectors** | One coordinate read seven ways — agriculture, water, energy, air & health, coasts, fire weather, cities & heat | Read all seven, hear any card, see the time every value is *for* |
+| **12 · Learn** | Nine short lessons tied to real numbers | Read or listen; "Show me" highlights the panel a lesson refers to |
+| **13 · Signal & Orbit** | A science and engineering game across four levels | Answer five questions a round, get every answer explained, keep your best score locally |
 
-At the top of the page you also get an **Auto tour**, a **Record** button (saves one video of the stage and the
-sound), a **🌐 LANG** menu with 20 languages, light/dark theme, high contrast, help and fullscreen. Inside the
-Command Center there is a second **🌐 LIVE 20-LANG** pill bar — both controls are synced two-way.
+At the top of the page you also get a **☰ Sections** button, an **Auto tour**, a **Record** button (saves one video
+of the stage and the sound), a **🌐 LANG** menu with 20 languages, light/dark theme, high contrast, help and
+fullscreen. Inside the Command Center there is a second **🌐 LIVE 20-LANG** pill bar — both controls are synced
+two-way.
+
+**☰ Sections** (or the <kbd>N</kbd> key) opens a drawer listing all thirteen destinations — Command Center, audio
+guide, stage, jukebox, Live Earth, Scientific Lab, space weather, Science & Technology, My Place, Sectors, Learn,
+Signal & Orbit and the privacy terms. It is plain anchors, so it works with JavaScript off, it highlights the
+section you are currently reading, closes on <kbd>Esc</kbd> or a click, and returns focus to the button that opened
+it. The page itself never has to be scrolled to find a panel again.
 
 ---
 
@@ -177,7 +178,7 @@ server/relay.mjs    polls each upstream once, caches it, pushes changes over SSE
 Endpoints: `/api/stream` (SSE, CORS-open), `/api/state` (JSON snapshot), `/api/health` (uptime, per-source
 status, client count). `RELAY_OFFLINE=1` disables upstream polling, which is what the smoke test uses.
 
-The relay is a single-process, in-memory cache. It is fine for a demo, a classroom or a hackathon table; for
+The relay is a single-process, in-memory cache. It is fine for a demo, a classroom or a workshop table; for
 serious traffic put it behind a reverse proxy or a managed queue.
 
 ---
@@ -252,6 +253,27 @@ the relay is a file you run yourself.
 
 ---
 
+## Sectors — one coordinate, seven readings
+
+Section 11 asks a simple question: what does this place look like if you are a farmer, a water manager, a grid
+operator, a health worker, a coastal engineer, a forest ranger or a city heat officer? Every card reads the
+**same coordinate from section 10** and prints the time each value is *for*.
+
+| Sector | Values | Source |
+| --- | --- | --- |
+| 🌾 Agriculture | growing-degree days over 7 days (base 10 °C), soil moisture 0–7 cm, rain over 7 days | Open-Meteo forecast |
+| 💧 Water | rain 7 d, reference evapotranspiration ET₀ 7 d, river discharge + 7-day peak | Open-Meteo forecast + flood |
+| ⚡ Energy | solar energy today (kWh/m²), wind at 10 m now, cloud cover now | Open-Meteo forecast |
+| 🫁 Air & health | US AQI, PM2.5, today's peak UV index | Open-Meteo air quality |
+| 🌊 Coasts & oceans | wave height, sea-surface temperature, swell period — or "no marine grid" inland | Open-Meteo marine |
+| 🔥 Forests & fire weather | days since ≥ 1 mm rain, relative humidity now, wind now | Open-Meteo forecast |
+| 🏙️ Cities & heat | maximum today, minimum tonight, hours ≥ 35 °C in the next 24 h | Open-Meteo forecast |
+
+What it deliberately does **not** do is turn those inputs into a yield, a generation figure or a risk score. A
+crop model, a turbine curve and a fire-behaviour model are not in this page, so the panel says "these are the
+inputs" and stops there. Where a service does not answer, the affected cards read **unavailable** with the
+reason, never a plausible number. Inland coordinates get "no marine grid at this coordinate" instead of a zero.
+
 ## One theme, everywhere
 
 The app is one design language, not a stack of panels that happened to land in the same file. A final CSS layer
@@ -302,7 +324,7 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
 
 **Handy keys:** <kbd>Space</kbd> play/pause · <kbd>1</kbd>–<kbd>4</kbd> scenes · <kbd>V</kbd> globe/flat ·
 <kbd>R</kbd> reset scan · <kbd>D</kbd> sound character · <kbd>S</kbd> scale · <kbd>T</kbd> auto tour ·
-<kbd>O</kbd> auto-orbit · <kbd>L</kbd> theme · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help.
+<kbd>O</kbd> auto-orbit · <kbd>L</kbd> theme · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help · <kbd>N</kbd> section list.
 
 ---
 
@@ -343,25 +365,23 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ## For developers
 
-The app is one self-contained file, `index.html` (about 755 kB), with **no build step and no dependencies for
+The app is one self-contained file, `index.html` (about 776 kB), with **no build step and no dependencies for
 the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
 
 | File | What it is |
 | --- | --- |
 | `index.html` | The full app: WebGL globe, Web Audio engine, live-data panels, relay client, assistant |
-| `neutral.html` | Generated neutral-brand variant (`npm run build`) |
 | `MSB NASA EARTH VIEW – Earth Jukebox.html` | A smaller flat-scan version (lite build) |
 | `server/relay.mjs` | Zero-dependency SSE relay + static server |
 | `tools/check.mjs` | Static checks: script parsing, id references, i18n completeness, branding, version drift |
 | `tools/css-audit.mjs` | Theme checks: brace balance, undefined tokens, dead class selectors, `!important`, missing modes |
 | `tools/smoke.mjs` | End-to-end: starts the relay offline and asserts pages, health and SSE frames |
 | `tools/dom-test.mjs` | Boots the real page in jsdom with the network disabled and exercises the assistant |
-| `tools/make-variant.mjs` | Builds `neutral.html` from `index.html` |
 
 ```bash
 npm install          # jsdom, for the DOM test only
 npm start            # relay + app at http://localhost:8787
-npm test             # build → static checks → CSS audit → relay smoke test → DOM test
+npm test             # static checks → CSS audit → relay smoke test → DOM test
 ```
 
 What `npm test` protects, specifically:

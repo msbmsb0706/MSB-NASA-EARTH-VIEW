@@ -2,6 +2,32 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.3.0] — 2026-12-05
+
+### Added
+- **☰ Sections — a real index of the page.** A drawer in the header (or the <kbd>N</kbd> key) lists all thirteen
+  destinations as plain anchors, highlights the section currently being read via `IntersectionObserver`, closes on
+  <kbd>Esc</kbd>, a scrim click or a link click, and returns focus to the button that opened it. Links carry a
+  short-lived highlight ring on the target so it is obvious where you landed.
+- **Section 11 · Sectors.** One coordinate from section 10, read seven ways: agriculture (growing-degree days, soil
+  moisture, 7-day rain), water (rain, ET₀, river discharge), energy (solar energy today, wind, cloud), air & health
+  (AQI, PM2.5, UV), coasts (wave height, sea-surface temperature, swell), forests & fire weather (days since rain,
+  humidity, wind) and cities & heat (max, min, hours above 35 °C). Every value prints the time it is *for*, every
+  card reads aloud, and the panel follows a new fix automatically via a `msb:place` event.
+- `window.msbSectors` (`refresh`, `summary`, `speak`) and `window.msbNav`.
+
+### Changed
+- **The event identity is gone everywhere.** `data-brand` is `neutral`, the BRANDS table holds one entry, the
+  runtime `?brand=` switch is removed, `neutral.html` and `tools/make-variant.mjs` are deleted and `npm run build`
+  is no longer part of the toolchain. `tools/check.mjs` now fails the build if the removed event words appear in
+  any page, doc or tool — the scan builds its pattern from parts so it does not flag itself.
+- Sections renumbered: Sectors is **11**, Learn is **12**, Signal & Orbit is **13**.
+
+### Tests
+- `npm test` drops the build step and adds nav + sector assertions: thirteen nav destinations that all resolve,
+  open/close with `aria-expanded` bookkeeping, seven sector cards with 21 timestamped values, and the whole panel
+  degrading to "unavailable" with a stated reason when Open-Meteo cannot be reached.
+
 ## [5.2.0] — 2026-12-05
 
 One theme for the whole app. No feature changed behaviour; everything here is presentation, and the markup and
@@ -89,7 +115,7 @@ outbound requests are the public data APIs the live panels already needed, and t
 - **Real-time push.** `server/relay.mjs` polls each upstream once and fans changes out over Server-Sent Events
   (`/api/stream`), with `/api/state` and `/api/health` for debugging. The page stops polling whatever is being
   pushed, and the transport badge reads PUSH, POLL or STALE — never PUSH while polling.
-- **Two published variants from one engine.** `index.html` (InnoData Hackathon 2026) and the generated
+- **Two published variants from one engine.** `index.html` (the event build) and the generated
   `neutral.html` (no event framing), selected by `data-brand`, overridable with `?brand=`.
 - **Tooling and tests (zero runtime dependencies).** `tools/check.mjs` (script parsing, id references, i18n key
   parity, branding, version drift), `tools/smoke.mjs` (relay + SSE end-to-end), `tools/dom-test.mjs` (boots the
