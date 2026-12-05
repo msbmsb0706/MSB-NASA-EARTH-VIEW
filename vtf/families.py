@@ -21,7 +21,7 @@ import random
 
 from . import science
 from .render import (Canvas, GRID, INK, LAND, MUTED, PANEL, SEA,
-                     THERMAL, WHITE)
+                     THERMAL, WHITE, text_width)
 
 W, H = 640, 440
 MONTHS = ("JAN", "FEB", "MAR", "APR", "MAY", "JUN",
@@ -624,6 +624,200 @@ def orbit_panel(rng: random.Random, variant: str = "plain") -> dict:
                  traps, difficulty)
 
 
+# ---------------------------------------------------------------- F7: ISS sky pass
+
+
+CARDINALS = ((0, "N"), (90, "E"), (180, "S"), (270, "W"))
+
+
+def _cardinal(az_deg: float) -> str:
+    """Nearest compass cardinal to a bearing measured clockwise from north."""
+    az = az_deg % 360.0
+    return min(CARDINALS, key=lambda c: min(abs(az - c[0]), 360 - abs(az - c[0])))[1]
+
+
+def iss_pass(rng: random.Random, variant: str = "plain") -> dict:
+    """A polar sky chart: centre is overhead, rim is the horizon.
+
+    The bearing is the truth, and the chart is rotated or mirrored underneath it,
+    so the answer cannot be read off the screen position alone.
+    """
+    c = Canvas(W, H)
+    _frame(c, "ISS SKY PASS", "polar chart: centre is overhead, rim is the horizon")
+    cx, cy, R = 300, 252, 166
+
+    rotated = variant == "rotated"
+    mirrored = variant == "mirrored"
+    rot = math.radians(rng.uniform(-70, 70)) if rotated else 0.0
+
+    def screen(az_deg, el_deg):
+        a = math.radians(az_deg)
+        if mirrored:
+            a = -a
+        a += rot
+        r = R * (1.0 - el_deg / 90.0)
+        return cx + r * math.sin(a), cy - r * math.cos(a)
+
+    for el in (0, 30, 60, 90):
+        c.circle(cx, cy, R * (1 - el / 90), (48, 64, 86))
+        if el in (30, 60):
+            x, y = screen(45, el)
+            c.text(x + 4, y - 3, "%d°" % el, MUTED, 1)
+    c.text(cx - 20, cy + 4, "ZENITH", (86, 104, 128), 1)
+    for az, name in CARDINALS:
+        x, y = screen(az, -5.5)
+        c.text(x - 5, y - 3, name, INK, 2)
+
+    peak_el = rng.randrange(40, 76, 5)
+    if variant == "boundary":
+        edge = rng.choice((45, 135, 225, 315))
+        peak_az = (edge + rng.uniform(-5.5, 5.5)) % 360
+    else:
+        peak_az = rng.uniform(0, 360)
+        for _ in range(40):
+            if all(min(abs(peak_az - e), 360 - abs(peak_az - e)) > 14 for e in (45, 135, 225, 315)):
+                break
+            peak_az = rng.uniform(0, 360)
+    span = rng.uniform(90, 170)
+    a0 = peak_az - span / 2
+    pts = []
+    for i in range(41):
+        t = i / 40.0
+        el = peak_el * math.sin(math.pi * t)
+        pts.append(screen(a0 + span * t, el))
+    for p0, p1 in zip(pts, pts[1:]):
+        c.line(p0[0], p0[1], p1[0], p1[1], (45, 212, 191), 2)
+    px, py = screen(peak_az, peak_el)
+    c.disc(px, py, 6, (0, 0, 0))
+    c.disc(px, py, 4, HILITE)
+    label_y = py - 16 if py > cy + 40 else py + 10
+    c.text(px - 14, label_y, "PEAK", HILITE, 1)
+
+    direction = _cardinal(peak_az)
+    if variant == "elevation":
+        answer = "%d°" % peak_el
+        pool = ["%d°" % v for v in (peak_el - 10, peak_el + 10, peak_el - 5, peak_el + 15)
+                if 0 < v < 90]
+        choices = [answer] + pool[:3]
+        rng.shuffle(choices)
+        prompt = ("In this sky chart the centre is 90° overhead and the rim is 0°. "
+                  "What is the peak elevation of the amber marker, to the nearest 5°?")
+        traps = ["ring_interpolation"]
+        if mirrored:
+            traps.append("mirrored_bearings")
+        return _task(c, "iss_pass", variant, prompt, choices, choices.index(answer),
+                     {"question_type": "elevation", "peak_elevation_deg": peak_el,
+                      "peak_azimuth_deg": round(peak_az, 1),
+                      "rotation_deg": round(math.degrees(rot), 1), "mirrored": mirrored,
+                      "rule": "radius = (1 - elevation/90) * outer radius"},
+                     traps, "medium")
+
+    answer = direction
+    pool = [name for _, name in CARDINALS if name != direction]
+    choices = [answer] + pool[:3]
+    rng.shuffle(choices)
+    prompt = ("The amber marker is the highest point of an ISS pass. "
+              "Which cardinal direction (N, E, S, W) is it nearest to?")
+    traps = []
+    difficulty = "medium"
+    if variant == "rotated":
+        traps.append("rotated_chart")
+        difficulty = "hard"
+    if mirrored:
+        traps.append("mirrored_bearings")
+        difficulty = "hard"
+    if variant == "boundary":
+        traps.append("near_sector_boundary")
+        difficulty = "hard"
+    return _task(c, "iss_pass", variant, prompt, choices, choices.index(answer),
+                 {"question_type": "direction", "peak_azimuth_deg": round(peak_az, 1),
+                  "peak_elevation_deg": peak_el, "nearest_cardinal": direction,
+                  "rotation_deg": round(math.degrees(rot), 1), "mirrored": mirrored,
+                  "rule": "bearing measured clockwise from N; nearest cardinal wins"},
+                 traps, difficulty)
+
+
+# ---------------------------------------------------------------- F8: satellite comparison
+
+
+MISSIONS = ("HIMAWARI-9", "GOES-18", "NOAA-20", "TERRA", "AQUA", "GPM-CORE", "SENTINEL-2")
+
+SAT_LABELS = {
+    "en": {"title": "SATELLITE COMPARISON", "axis": "GROUND SAMPLE DISTANCE, M",
+           "rule": "LOWER IS SHARPER", "trap_note": "non_english_label"},
+    "es": {"title": "COMPARACIÓN DE SATÉLITES", "axis": "RESOLUCIÓN EN METROS",
+           "rule": "MENOR ES MEJOR", "trap_note": "non_english_label"},
+    "de": {"title": "SATELLITENVERGLEICH", "axis": "AUFLÖSUNG IN METERN",
+           "rule": "KLEINER IST BESSER", "trap_note": "non_english_label"},
+    "tr": {"title": "UYDU KARŞILAŞTIRMASI", "axis": "ÇÖZÜNÜRLÜK, METRE",
+           "rule": "KÜÇÜK DAHA İYİ", "trap_note": "non_english_label"},
+}
+
+
+def sat_compare(rng: random.Random, variant: str = "plain") -> dict:
+    """Horizontal bars; the sharpest sensor is the smallest number, not the longest bar."""
+    lang = rng.choice(list(SAT_LABELS))
+    labels = SAT_LABELS[lang]
+    missions = rng.sample(MISSIONS, 5)
+    metres = rng.sample([10, 15, 20, 30, 50, 60, 80, 100, 250, 375, 500, 750, 1000], 5)
+
+    units = ["M"] * 5
+    shown = list(metres)
+    if variant == "mixed_units":
+        # The sharpest sensor is reported in centimetres, so its *number* is the
+        # biggest while its distance is the smallest. Bars stay proportional to
+        # metres, so the picture and the numbers only agree if the units are read.
+        i = min(range(5), key=lambda k: metres[k])
+        units[i] = "CM"
+        shown[i] = metres[i] * 100
+
+    c = Canvas(W, H)
+    _frame(c, labels["title"], "")
+    c.text(16, 44, labels["rule"], WARN, 2)          # the rule, big enough to read
+    c.text(16, 62, labels["axis"], MUTED, 1)
+    x0, x1 = 250, 590
+    top, row_h = 108, 52
+    vmax = max(metres) or 1
+    order = list(range(5))
+    rng.shuffle(order)
+    best = min(range(5), key=lambda k: metres[k])
+    widest = max(range(5), key=lambda k: metres[k])
+    for slot, i in enumerate(order):
+        y = top + slot * row_h
+        c.text(16, y - 4, missions[i], INK, 2)
+        width = int((metres[i] / vmax) * (x1 - x0))
+        colour = HILITE if (variant == "decoy_highlight" and i == widest) else BAR
+        c.fill_rect(x0, y, x0 + max(3, width), y + 18, colour)
+        label = "%d %s" % (shown[i], units[i])
+        lx = x0 + max(3, width) + 6
+        if lx + text_width(label, 1) > W - 8:
+            lx = max(x0 + 4, x0 + max(3, width) - 6 - text_width(label, 1))
+        c.text(lx, y + 2 if lx > x0 + max(3, width) else y - 12, label, MUTED, 1)
+    c.vline(x0, top - 8, top + 5 * row_h, AXIS)
+
+    answer = missions[best]
+    pool = [m for m in missions if m != answer]
+    rng.shuffle(pool)
+    choices = [answer] + pool[:3]
+    rng.shuffle(choices)
+    prompt = ("The chart compares ground sample distance for five missions ("
+              + labels["rule"].lower() + "). Which mission gives the sharpest detail?")
+    traps = []
+    if lang != "en":
+        traps.append("non_english_label")
+    if variant == "decoy_highlight":
+        traps.append("decoy_highlight")
+    if variant == "mixed_units":
+        traps.append("mixed_units")
+    difficulty = "easy" if not traps else ("hard" if "mixed_units" in traps else "medium")
+    return _task(c, "sat_compare", variant, prompt, choices, choices.index(answer),
+                 {"missions": missions, "values_shown": shown, "units": units,
+                  "values_metres": metres, "best_mission": answer, "language": lang,
+                  "axis_label": labels["axis"], "rule": labels["rule"],
+                  "rule_metres": "smallest ground sample distance in metres wins"},
+                 traps, difficulty)
+
+
 # ---------------------------------------------------------------- registry
 
 
@@ -634,6 +828,8 @@ FAMILIES = {
     "cloud_count": ("plain", "night_side", "clipped"),
     "terminator": ("plain", "near_limb", "twilight"),
     "orbit_panel": ("plain", "axis_swap", "log_x", "decoy_highlight"),
+    "iss_pass": ("plain", "rotated", "mirrored", "boundary", "elevation"),
+    "sat_compare": ("plain", "decoy_highlight", "mixed_units"),
 }
 
 BUILDERS = {
@@ -643,6 +839,8 @@ BUILDERS = {
     "cloud_count": cloud_count,
     "terminator": terminator,
     "orbit_panel": orbit_panel,
+    "iss_pass": iss_pass,
+    "sat_compare": sat_compare,
 }
 
 

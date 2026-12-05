@@ -85,10 +85,36 @@ _GLYPHS = {
     "<": ("00010", "00100", "01000", "10000", "01000", "00100", "00010"),
     ">": ("01000", "00100", "00010", "00001", "00010", "00100", "01000"),
     "=": ("00000", "00000", "11111", "00000", "11111", "00000", "00000"),
+    "°": ("01100", "10010", "10010", "01100", "00000", "00000", "00000"),
+    "!": ("00100", "00100", "00100", "00100", "00100", "00000", "00100"),
+    ";": ("00000", "01100", "01100", "00000", "01100", "01100", "01000"),
     "*": ("00000", "10101", "01110", "11111", "01110", "10101", "00000"),
 }
 
 GLYPH_W, GLYPH_H = 5, 7
+
+# Accented capitals: base glyph plus a mark, so Latin-script languages (ES, DE,
+# TR) can be rendered without shipping a font file. Non-Latin scripts are not
+# supported at all — `Canvas.missing` records anything that would be tofu, and
+# vtf/selftest.py fails if that set is ever non-empty.
+_ACCENTED = {
+    "Á": ("A", "acute"), "É": ("E", "acute"), "Í": ("I", "acute"),
+    "Ó": ("O", "acute"), "Ú": ("U", "acute"),
+    "Ä": ("A", "diaeresis"), "Ö": ("O", "diaeresis"), "Ü": ("U", "diaeresis"),
+    "Ñ": ("N", "tilde"), "Ã": ("A", "tilde"),
+    "Ç": ("C", "cedilla"), "Ş": ("S", "cedilla"),
+    "Ğ": ("G", "breve"),
+    "İ": ("I", "dot"),
+}
+
+_MARKS = {
+    "acute": [(1, -3), (2, -4)],
+    "diaeresis": [(0, -3), (2, -3)],
+    "tilde": [(0, -3), (1, -4), (2, -3)],
+    "breve": [(0, -3), (1, -4), (2, -3)],
+    "cedilla": [(1, 7), (1, 8), (0, 8)],
+    "dot": [(1, -3)],
+}
 
 
 def text_width(text: str, scale: int = 2) -> int:
@@ -149,6 +175,7 @@ class Canvas:
     def __init__(self, width: int, height: int, bg=(10, 14, 24)):
         self.w, self.h = width, height
         self.buf = bytearray(bytes(bg) * (width * height))
+        self.missing = set()      # characters the font cannot draw
 
     # -- pixels ---------------------------------------------------------
     def px(self, x: int, y: int, color) -> None:
@@ -231,16 +258,31 @@ class Canvas:
                 y0 += sy
 
     def text(self, x: int, y: int, text: str, color, scale: int = 2) -> None:
-        """Uppercase text, left-aligned at (x, y). Unknown characters are blank."""
+        """Uppercase text, left-aligned at (x, y).
+
+        Characters the font cannot draw are recorded in `self.missing` so the
+        test suite can fail instead of shipping tofu boxes.
+        """
         cx = int(round(x))
         y = int(round(y))
-        for ch in str(text).upper():
-            glyph = _GLYPHS.get(ch, _GLYPHS[" "])
+        for raw in str(text).upper():
+            mark = None
+            ch = raw
+            if ch in _ACCENTED:
+                ch, mark = _ACCENTED[ch]
+            glyph = _GLYPHS.get(ch)
+            if glyph is None:
+                self.missing.add(raw)
+                glyph = _GLYPHS[" "]
             for gy, row in enumerate(glyph):
                 for gx, bit in enumerate(row):
                     if bit == "1":
                         self.fill_rect(cx + gx * scale, y + gy * scale,
                                        cx + gx * scale + scale - 1, y + gy * scale + scale - 1, color)
+            if mark:
+                for dx, dy in _MARKS[mark]:
+                    self.fill_rect(cx + dx * scale, y + dy * scale,
+                                   cx + dx * scale + scale - 1, y + dy * scale + scale - 1, color)
             cx += (GLYPH_W + 1) * scale
 
     def text_center(self, cx: int, y: int, text: str, color, scale: int = 2) -> None:
