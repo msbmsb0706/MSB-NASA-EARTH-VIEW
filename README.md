@@ -6,7 +6,7 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.7.0** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.8.0** · works in a normal browser · no account, no installation, no tracking.
 
 One build, one identity: an **open-source Earth science project** by MSB Creative Studios. There is no event
 badge, no second variant and no runtime brand switch to explain — `index.html` is the whole app.
@@ -294,6 +294,14 @@ light wind; the EPA scale rather than WHO or CPCB. The test suite pins the sanit
 7.67 km/s (15.5 laps a day), 35 786 km → 23.93 h (one lap a day), PM2.5 35 → AQI 99, 32 °C at 70 % humidity → the
 low forties, full moon on 2026-01-03.
 
+Card 4 turns the section around: instead of arithmetic on numbers you type, it takes the **last real reading** this
+page received (Open-Meteo's temperature, humidity and PM2.5 for the coordinate in section 10) and runs the same two
+formulas over it, printing our heat index and our AQI next to the source's own index — plus how far apart they are and
+why an index is only as comparable as its averaging window. **⬅ Put these numbers in the sliders** copies the live
+values into the sliders above so the arithmetic can be checked by hand. Until a real reading arrives the card stays
+empty and says so; it never shows a sample. The reading also survives as `window.msbReading` (numbers, time,
+coordinate) so nothing is fetched twice.
+
 Three notes answer the *why*: **why this many satellites** (altitude trades detail against coverage against revisit
 time — LEO sees fine detail but passes in ten minutes, geostationary holds a third of the planet in view at coarse
 detail, polar and sun-synchronous orbits give the same local time and the same shadows, and constellations exist
@@ -430,7 +438,7 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ## For developers
 
-The app is one self-contained file, `index.html` (about 847 kB), with **no build step and no dependencies for
+The app is one self-contained file, `index.html` (about 853 kB), with **no build step and no dependencies for
 the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
 
 | File | What it is |

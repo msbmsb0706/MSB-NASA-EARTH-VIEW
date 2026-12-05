@@ -2,6 +2,35 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.8.0] — 2026-12-05
+
+### Added
+- **Section 14, card 4: real data, same arithmetic.** The three cards above run on numbers you choose; this one runs
+  the same formulas over the last real reading — Open-Meteo's temperature, humidity and PM2.5 for the coordinate in
+  section 10 — and prints our heat index and our AQI next to the source's own AQI, including how far apart they are
+  and why an index is only as comparable as its averaging window. Until a real reading arrives the card stays empty
+  and says so; it never shows a sample value.
+- **⬅ Put these numbers in the sliders** copies the live temperature, humidity and PM2.5 into the sliders above
+  (clamped to their ranges), so the same arithmetic can be carried out by hand on today's air.
+- The last reading is kept as numbers in `window.msbReading` (with its time and coordinate) so any panel can reuse it
+  instead of re-fetching, and section 14 redraws whenever section 11 refreshes.
+
+### Fixed
+- **The cities-and-heat card could throw and freeze the whole Sectors panel.** `appMax` was used before its `const`
+  declaration, so whenever Open-Meteo returned a daily maximum — that is, almost always — `paintWeather` raised a
+  `ReferenceError`, `refresh()` rejected, `busy` stayed `true`, and every later refresh returned immediately. The
+  panel looked permanently "unavailable". The declaration is hoisted, the paint calls are wrapped, and `busy` is
+  cleared in a `finally` so one bad card can no longer wedge the other six.
+- **The reader no longer glues label and value together.** A row is `<span class="k">` next to `<span class="v">`
+  with no whitespace, so `textContent` read "Soil moisture 0-7 cm0.21". Label/value rows are now spoken as sentences
+  ("Soil moisture 0–7 cm (m³/m³): 0.21 (hourly value for 10:00 IST)"), and section 14's readouts are included.
+
+### Tests
+- A canned Open-Meteo response is run through the real Sectors refresh: the city card draws (the regression above),
+  the reading is stored as numbers, section 14 shows the source values, computes the heat index from them, prints
+  our AQI beside the source's, states the gap, and the copy button moves the values into the sliders.
+- The reader is asserted to say "One orbit takes: 92.4 min" rather than gluing the words together.
+
 ## [5.7.0] — 2026-12-05
 
 ### Added

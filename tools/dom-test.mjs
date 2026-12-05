@@ -163,7 +163,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.7.0', 'version reported as 5.7.0');
+  check(win.MSB_EARTH_VIEW.version === '5.8.0', 'version reported as 5.7.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -178,7 +178,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.7.0', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.8.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -649,10 +649,75 @@ dom.window.close();
   check(/35\.4 — 12\.1|35\.4\s*−\s*12\.1/.test(work) && /99/.test(work), 'and shows the substitution, not just the answer');
   check(/PM2\.5 35/.test(work), 'the derivation starts from the input');
 
+  check(win.msbReading && win.msbReading.at === null, 'no live reading exists before any feed answers');
+  check(/No reading yet/.test(doc.getElementById('howLiveNote').textContent), 'and the live card says so instead of inventing one');
+  check(doc.getElementById('howLiveHi').textContent === '—', 'the live heat index stays empty');
+
   // it is reachable by the same reader as everything else
+  doc.getElementById('howRead').focus();
   doc.getElementById('howRead').click();
   check(/Why so many satellites|Orbit lab|satellites/.test(doc.getElementById('readerOut').textContent), 'Read this section reads section 14');
+  const readBack = doc.getElementById('readerOut').textContent;
+  check(/One orbit takes: 92\.4 min/.test(readBack), 'the reader speaks label and value as a sentence (' + (readBack.match(/One orbit takes[^.]*/) || ['missing'])[0] + ')');
+  check(/Speed: 7\.67 km\/s/.test(readBack), 'and does the same for every readout');
+  check(!/Bandlow|takes92/.test(readBack), 'no words are glued together');
   win.msbReader.stop();
+}
+
+// --- a real reading reaches section 14, and one bad card can no longer freeze section 11
+{
+  const canned = (url) => {
+    if (/air-quality/.test(url)) {
+      return { current: { pm2_5: 35, us_aqi: 78, uv_index: 6.2, time: '2026-12-05T10:00' } };
+    }
+    if (/marine/.test(url)) return { current: {} };
+    if (/flood/.test(url)) return { daily: { time: ['2026-12-05'], river_discharge: [12.5] } };
+    return {
+      current: { temperature_2m: 34.2, relative_humidity_2m: 65, wind_speed_10m: 12, cloud_cover: 20, time: '2026-12-05T10:00' },
+      daily: {
+        time: ['2026-12-05', '2026-12-06'],
+        temperature_2m_max: [34.2, 33], temperature_2m_min: [24.1, 24.8],
+        precipitation_sum: [0, 2], et0_fao_evapotranspiration: [4, 4],
+        shortwave_radiation_sum: [20, 18], apparent_temperature_max: [38.4, 37]
+      },
+      hourly: {
+        time: ['2026-12-05T10:00'], soil_moisture_0_to_7cm: [0.2], wind_speed_10m: [12],
+        relative_humidity_2m: [65], cloud_cover: [20], temperature_2m: [30]
+      },
+      timezone_abbreviation: 'IST'
+    };
+  };
+  const realFetch = win.fetch;
+  win.fetch = (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(canned(String(url))) });
+  win.MyPlace.setPosition(13.08, 80.27, { accuracy: 10, source: 'test fix' });
+  await wait(80);
+  await win.msbSectors.refresh();
+  await wait(60);
+
+  check(/34\.2/.test(doc.getElementById('sec_cityMax').textContent),
+    'the cities-and-heat card draws when the source answers (it used to throw a ReferenceError)');
+  check(/feels like 38/.test(doc.getElementById('sec_cityMax').parentNode.textContent)
+    || /feels like 38/.test(doc.getElementById('sec_cityMax').closest('.sector-card').textContent),
+    'and it quotes the apparent temperature the API sent');
+  check(win.msbReading.temp === 34.2 && win.msbReading.rh === 65, 'the reading is kept as numbers (' + win.msbReading.temp + ', ' + win.msbReading.rh + ')');
+  check(win.msbReading.pm === 35 && win.msbReading.aqi === 78, 'including the PM2.5 and the source\'s own AQI');
+
+  check(/34\.2 °C/.test(doc.getElementById('howLiveTemp').textContent), 'section 14 shows the source temperature (' + doc.getElementById('howLiveTemp').textContent + ')');
+  check(/65 %/.test(doc.getElementById('howLiveRh').textContent), 'and its humidity');
+  const expectHi = win.msbHow.heatIndex(34.2, 65).c;
+  check(new RegExp(expectHi.toFixed(1).replace('.', '\\.')).test(doc.getElementById('howLiveHi').textContent),
+    'and computes a heat index from them (' + doc.getElementById('howLiveHi').textContent + ' vs ' + expectHi.toFixed(1) + ')');
+  check(doc.getElementById('howLiveAqiOurs').textContent === '99', 'our AQI from the real PM2.5 is 99');
+  check(doc.getElementById('howLiveAqiSrc').textContent === '78', 'next to the source\'s own 78');
+  check(/points apart/.test(doc.getElementById('howLiveNote').textContent), 'and the disagreement is stated, not smoothed over');
+  check(/not fetched/.test(doc.getElementById('howLiveNote').textContent), 'the note makes clear the index was computed, not downloaded');
+
+  doc.getElementById('howLiveUse').click();
+  check(doc.getElementById('mathTemp').value === '34' && doc.getElementById('mathRh').value === '65' && doc.getElementById('mathPm').value === '35',
+    'the copy button moves the live numbers into the sliders');
+  check(/99/.test(doc.getElementById('mathAqi').textContent), 'and the arithmetic card follows them');
+
+  win.fetch = realFetch;
 }
 
 // --- the single identity is the open-source one, everywhere it is shown
