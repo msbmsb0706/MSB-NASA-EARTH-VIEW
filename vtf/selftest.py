@@ -80,6 +80,16 @@ def verify_facts(rec):
         periods = [science.orbit(h)["period_h"] for h in facts["altitudes_km"]]
         i = min(range(len(periods)), key=lambda k: abs(periods[k] - 12.0))
         return facts["altitudes_km"][i] == facts["closest_to_12h"] and answer.startswith(str(facts["closest_to_12h"]))
+    if fam == "iss_pass":
+        if facts.get("question_type") == "elevation":
+            return int(answer.rstrip("°")) == facts["peak_elevation_deg"]
+        return families._cardinal(facts["peak_azimuth_deg"]) == facts["nearest_cardinal"] == answer
+    if fam == "sat_compare":
+        i = min(range(len(facts["values_metres"])), key=lambda k: facts["values_metres"][k])
+        conv = [v / 100.0 if u == "CM" else float(v)
+                for v, u in zip(facts["values_shown"], facts["units"])]
+        return (facts["missions"][i] == facts["best_mission"] == answer
+                and conv == [float(v) for v in facts["values_metres"]])
     if fam == "map_hotspot":
         best = min(facts["markers"],
                    key=lambda m: (m["x"] - facts["target_pixel"]["x"]) ** 2 + (m["y"] - facts["target_pixel"]["y"]) ** 2)
@@ -137,6 +147,19 @@ def main() -> int:
         sig = [r["id"] for r in ra if open(os.path.join(a, r["image"]), "rb").read(8) != b"\x89PNG\r\n\x1a\n"]
         check(not sig, "every file is a PNG")
         check(all(_sha(os.path.join(a, r["image"])) == r["sha256"] for r in ra), "manifest checksums match the files")
+        print("\n-- every character can be drawn")
+        tofu = {}
+        for rec in ra:
+            built = families.build(rec["family"], rec["variant"], rec["seed"])
+            if built["canvas"].missing:
+                tofu[rec["id"]] = sorted(built["canvas"].missing)
+        check(not tofu, "no task asks the font for a glyph it lacks (%s)" % (tofu or "none"))
+
+        langs = sorted({r["facts"]["language"] for r in ra if r["family"] == "sat_compare"})
+        check(len(langs) >= 1, "the satellite card carries a language label (%s)" % ", ".join(langs))
+        sat = [r for r in ra if r["family"] == "sat_compare"]
+        check(all(r["facts"]["axis_label"] for r in sat), "each of them has a readable axis label")
+
         term = [r for r in ra if r["family"] == "terminator"]
         check(bool(term) and _has_day_and_night(os.path.join(a, term[0]["image"])),
               "the terminator task really contains lit and unlit pixels")
@@ -152,6 +175,20 @@ def main() -> int:
         first = harness.summarise(harness.run(tasks, harness.FirstChoice()))
         check(first["accuracy"] is not None, "the lazy baseline reports a number")
         check(all(r["unparsed"] == 0 for r in oracle_rows), "no oracle reply is unparsed")
+
+        print("\n-- request building without a network or a key")
+        dry = harness.OpenAICompat(dry_run=True)
+        payload = dry._payload(tasks[0])
+        url = payload["messages"][0]["content"][1]["image_url"]["url"]
+        check(url.startswith("data:image/png;base64,"), "the image travels as a PNG data URL")
+        check(len(url) > 2000, "and it carries real bytes (%d chars)" % len(url))
+        check(tasks[0]["prompt"] in payload["messages"][0]["content"][0]["text"],
+              "the prompt reaches the model unchanged")
+        check(all(("%s. %s" % (harness.LETTERS[i], c)) in payload["messages"][0]["content"][0]["text"]
+                  for i, c in enumerate(tasks[0]["choices"])), "every option is offered with a letter")
+        dry_rows = harness.run(tasks[:2], dry)
+        check(all(r["unparsed"] for r in dry_rows), "a dry run answers nothing, so it cannot be scored")
+        check(harness.summarise(dry_rows)["accuracy"] is None, "and its accuracy is None, not zero")
 
     print("\n-- the benchmark and the app agree")
     verify_app_parity()
@@ -182,10 +219,9 @@ def _variance(path):
     # filter byte per row, then RGB triples
     width = int.from_bytes(data[16:20], "big")
     stride = width * 3 + 1
-    vals = []
+    vals = bytearray()
     for y in range(0, len(raw), stride):
-        row = raw[y + 1:y + stride]
-        vals.extend(row[::51])
+        vals += raw[y + 1:y + stride]
     if not vals:
         return 0.0
     mean = sum(vals) / len(vals)

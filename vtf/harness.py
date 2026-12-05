@@ -28,10 +28,8 @@ if __package__ in (None, ""):                      # allow `python3 vtf/<file>.p
 import argparse
 import base64
 import json
-import os
 import random
 import re
-import sys
 import time
 import urllib.error
 import urllib.request
@@ -123,12 +121,17 @@ class OpenAICompat(Model):
 
     name = "openai"
 
-    def __init__(self, model_name=None, base_url=None, api_key=None, timeout=60):
+    def __init__(self, model_name=None, base_url=None, api_key=None, timeout=60, dry_run=False):
         self.base_url = (base_url or os.environ.get("VTF_BASE_URL") or "").rstrip("/")
         self.model_name = model_name or os.environ.get("VTF_MODEL") or ""
         key_env = os.environ.get("VTF_API_KEY_ENV", "VTF_API_KEY")
         self.api_key = api_key or os.environ.get(key_env) or ""
         self.timeout = timeout
+        self.dry_run = dry_run
+        if dry_run:
+            self.base_url = self.base_url or "https://example.invalid/v1"
+            self.model_name = self.model_name or "dry-run-model"
+            return
         if not (self.base_url and self.model_name and self.api_key):
             raise SystemExit(
                 "The openai model needs VTF_BASE_URL, VTF_MODEL and VTF_API_KEY "
@@ -156,6 +159,12 @@ class OpenAICompat(Model):
         }
 
     def answer(self, task):
+        if self.dry_run:
+            payload = self._payload(task)
+            url = payload["messages"][0]["content"][1]["image_url"]["url"]
+            kb = (len(url) - len("data:image/png;base64,")) * 3 / 4 / 1024
+            return {"choice": None, "raw": "",
+                    "note": "dry run: payload built, image %.0f kB, nothing sent" % kb}
         body = json.dumps(self._payload(task)).encode("utf-8")
         req = urllib.request.Request(
             self.base_url + "/chat/completions", data=body,
@@ -302,6 +311,8 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--sleep", type=float, default=0.0, help="seconds between requests")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="build the request for every task and send nothing (no key needed)")
     ap.add_argument("--out", default=None, help="write results JSON here")
     ap.add_argument("--report", default=None, help="write a markdown report here")
     args = ap.parse_args(argv)
@@ -318,7 +329,10 @@ def main(argv=None) -> int:
     elif args.model == "first":
         model = FirstChoice()
     else:
-        model = OpenAICompat(args.model_name)
+        model = OpenAICompat(args.model_name, dry_run=args.dry_run)
+        if args.dry_run:
+            print("DRY RUN — building requests for %d tasks, sending nothing. "
+                  "There is no accuracy here by design.\n" % len(tasks))
 
     started = time.time()
     rows = run(tasks, model, args.limit, args.sleep)
@@ -333,6 +347,11 @@ def main(argv=None) -> int:
     if args.out:
         with open(args.out, "w", encoding="utf-8") as fh:
             json.dump(summary, fh, indent=2)
+
+    if getattr(model, "dry_run", False):
+        print("Dry run complete: %d payloads built, 0 requests sent. "
+              "Set VTF_API_KEY (and VTF_BASE_URL, VTF_MODEL) to score a real model."
+              % summary["n"])
 
     # An oracle that is not perfect means the labels or the harness are broken.
     if model.name == "oracle" and summary["accuracy"] != 1.0:
