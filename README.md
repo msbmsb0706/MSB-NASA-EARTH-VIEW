@@ -6,7 +6,7 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.4.2** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.5.0** · works in a normal browser · no account, no installation, no tracking.
 
 One build, one identity: an **open-source Earth science project** by MSB Creative Studios. There is no event
 badge, no second variant and no runtime brand switch to explain — `index.html` is the whole app.
@@ -324,7 +324,9 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
   the chosen language, the exact voice that will be used, which rule is in force (on Android the *language*
   chooses the voice; elsewhere the app pins a matching one), and the result of the last attempt.
 - **🔉 Hear this language** speaks three translated interface sentences in the chosen language and prints the tag
-  and voice used — the quickest way to tell "the language is wrong" from "the following content is English". If a browser
+  and voice used — the quickest way to tell "the language is wrong" from "the following content is English".
+- **⬇ Save transcript** writes everything the reader has said — plus the version, language and a timestamp — to a
+  dated `.txt` file, so what was heard can be kept or handed on. If a browser
   accepts a sentence and never starts it (some embedded frames, muted outputs), the app retries once and then
   says so in the transcript rather than leaving you in silence.
 - The document `lang` attribute follows the interface language, so a screen reader pronounces Tamil as Tamil.
@@ -332,7 +334,11 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
   focus it and press Enter or Space.
 - Screen-reader announcements describe the scene, the sound and the first load of each live feed. The event
   stream itself is not a live region, so a refresh does not read fourteen cards aloud.
-- There is a daylight theme, a high-contrast mode, reduced-motion support and large touch targets.
+- There is a daylight theme, a high-contrast mode, three text sizes (the **A** button in the header, remembered
+  per device), reduced-motion support and large touch targets. For anything larger than 125%, use your browser's
+  own zoom — it scales the whole page, not just the text.
+- **When the device goes offline a banner says so** and every value keeps the timestamp it was fetched with. The
+  banner only claims what the device knows; whether the relay answered is the PUSH / STALE / POLL badge's job.
 
 - **Read the screen — every section, spoken on demand (section 0, third card).** *Read this section aloud* reads
   the section you are on, straight from the live DOM, so a value that refreshed a second ago is the value you
@@ -392,7 +398,7 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ## For developers
 
-The app is one self-contained file, `index.html` (about 809 kB), with **no build step and no dependencies for
+The app is one self-contained file, `index.html` (about 822 kB), with **no build step and no dependencies for
 the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
 
 | File | What it is |

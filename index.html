@@ -115,6 +115,31 @@
   }
   .skip-link:focus { top: 0; }
 
+  /* v5.5.0 — an honest offline banner: the device knows, the page says so. */
+  .net-banner {
+    position: sticky;
+    top: 0;
+    z-index: 130;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.16);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+  }
+  .net-banner[hidden] { display: none; }
+  :root[data-theme="light"] .net-banner { color: #92400e; background: #fef3c7; border-bottom-color: #f0c36d; }
+
+  /* Comfortable text: three steps, rem-based, so the whole page scales with it.
+     Canvas geometry is safe — the stage measures its own box. */
+  html[data-text="large"] { font-size: 110%; }
+  html[data-text="xlarge"] { font-size: 125%; }
+
   .sr-only {
     position: absolute !important;
     width: 1px; height: 1px;
@@ -2571,6 +2596,9 @@
 </head>
 <body>
 
+<div class="net-banner" id="netBanner" role="status" aria-live="polite" hidden>
+  <b>Offline.</b> Live feeds are paused — every value below keeps the time it was fetched. Nothing is faked to fill the gap.
+</div>
 <a class="skip-link" href="#stage">Skip to the sonification stage</a>
 
 <header class="topbar">
@@ -2630,6 +2658,7 @@
     </div>
     <button class="btn icon" id="themeBtn" title="Light / dark theme (L)" aria-label="Switch to light theme">☀</button>
     <button class="btn icon" id="contrastBtn" aria-pressed="false" title="High contrast mode" aria-label="Toggle high contrast mode">◐</button>
+    <button class="btn icon" id="textBtn" aria-pressed="false" title="Text size: normal" aria-label="Text size: normal">A</button>
     <button class="btn icon" id="helpBtn" title="Help and keyboard shortcuts (H)" aria-label="Open help">?</button>
     <button class="btn icon" id="fsBtn" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
   </div>
@@ -2869,6 +2898,7 @@
           <button type="button" class="btn" id="readNavBtn" aria-keyshortcuts="N">☰ Every section</button>
           <button type="button" class="btn" id="voiceCheckBtn">🩺 Speech check</button>
           <button type="button" class="btn" id="voiceSampleBtn">🔉 Hear this language</button>
+          <button type="button" class="btn" id="readSaveBtn">⬇ Save transcript</button>
         </div>
         <div class="guide-row">
           <label for="cmdInput" class="cmd-label">Type a command or a question
@@ -3827,7 +3857,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.4.2</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.5.0</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -3982,16 +4012,22 @@
         <kbd>L</kbd><span>Switch between the dark and daylight themes</span>
         <kbd>H</kbd><span>Open this help</span>
         <kbd>N</kbd><span>Open the section list (jump to any panel)</span>
-        <kbd>Esc</kbd><span>Close dialogs and menus</span>
+        <kbd>E</kbd><span>Read the section you are on aloud</span>
+        <kbd>W</kbd><span>Say where you are (section number and name)</span>
+        <kbd>Esc</kbd><span>Close dialogs and menus, and stop the voice</span>
       </div>
     </div>
     <div>
       <h3>Accessibility</h3>
       <p>Everything is reachable by keyboard and announced through ARIA live regions: the current scene,
         play state, note and motion are read out as they change. The header offers a daylight theme
-        (following your system preference until you choose otherwise) and a high-contrast mode, and the page
-        honours <em>prefers-reduced-motion</em>. The audio engine starts only after a user gesture, as
-        browsers require.</p>
+        (following your system preference until you choose otherwise), a high-contrast mode and a three-step
+        text size, and the page honours <em>prefers-reduced-motion</em>. The audio engine starts only after a
+        user gesture, as browsers require.</p>
+      <p>The audio guide's third card reads any section aloud from the live page (<kbd>E</kbd>), says where you
+        are (<kbd>W</kbd>), takes typed or spoken commands such as “open 11”, keeps a transcript of everything
+        said, and can save that transcript as a text file. A banner at the top appears when the device goes
+        offline, and every value keeps the time it was fetched.</p>
     </div>
     <div>
       <h3>Privacy</h3>
@@ -4396,6 +4432,7 @@
     tourBtn: $('tourBtn'),
     recordBtn: $('recordBtn'),
     contrastBtn: $('contrastBtn'),
+    textBtn: $('textBtn'),
     helpBtn: $('helpBtn'),
     fsBtn: $('fsBtn'),
     helpDialog: $('helpDialog'),
@@ -6650,6 +6687,64 @@
     }
   }
 
+  /* ---- comfortable text (v5.5.0) -------------------------------------
+     One button, three steps. The scale lives on <html> so every rem in the
+     design follows; it is remembered per device. */
+  const TEXT_KEY = 'msb-text-size';
+  const TEXT_STEPS = ['normal', 'large', 'xlarge'];
+  const TEXT_LABEL = { normal: 'normal', large: 'large', xlarge: 'extra large' };
+
+  function applyTextSize(step, persist) {
+    if (TEXT_STEPS.indexOf(step) < 0) step = 'normal';
+    state.textStep = step;
+    if (step === 'normal') document.documentElement.removeAttribute('data-text');
+    else document.documentElement.setAttribute('data-text', step);
+    if (el.textBtn) {
+      el.textBtn.setAttribute('aria-pressed', String(step !== 'normal'));
+      el.textBtn.setAttribute('aria-label', 'Text size: ' + TEXT_LABEL[step]);
+      el.textBtn.title = 'Text size: ' + TEXT_LABEL[step] + ' — click for '
+        + TEXT_LABEL[TEXT_STEPS[(TEXT_STEPS.indexOf(step) + 1) % TEXT_STEPS.length]];
+    }
+    if (persist) {
+      try { localStorage.setItem(TEXT_KEY, step); } catch (err) { /* private mode */ }
+    }
+    return step;
+  }
+
+  function initTextSize() {
+    let saved = 'normal';
+    try { saved = localStorage.getItem(TEXT_KEY) || 'normal'; } catch (err) { saved = 'normal'; }
+    applyTextSize(saved, false);
+  }
+
+  function cycleTextSize() {
+    const at = TEXT_STEPS.indexOf(state.textStep || 'normal');
+    const next = TEXT_STEPS[(at + 1) % TEXT_STEPS.length];
+    applyTextSize(next, true);
+    announce('Text size: ' + TEXT_LABEL[next] + '.');
+  }
+
+  /* ---- offline banner (v5.5.0) ---------------------------------------
+     navigator.onLine is the only claim we make; whether the relay answered
+     stays with the PUSH/STALE/POLL badges. */
+  function initNetBanner() {
+    const banner = document.getElementById('netBanner');
+    if (!banner) return;
+    const paint = () => {
+      const off = navigator.onLine === false;
+      banner.hidden = !off;
+      return off;
+    };
+    window.addEventListener('offline', () => {
+      if (paint()) announce('You are offline. Live feeds are paused; every value keeps the time it was fetched.');
+    });
+    window.addEventListener('online', () => {
+      paint();
+      announce('Back online. The live panels reconnect when you refresh them, or when the stream returns.');
+    });
+    paint();
+  }
+
   function setMode(mode) {
     if (mode === '3d' && !GL.ok) {
       mode = '2d';
@@ -7248,6 +7343,7 @@
     });
 
     if (el.themeBtn) el.themeBtn.addEventListener('click', toggleTheme);
+    if (el.textBtn) el.textBtn.addEventListener('click', cycleTextSize);
     el.tourBtn.addEventListener('click', () => setTour(!state.tour));
     el.recordBtn.addEventListener('click', toggleRecord);
     el.contrastBtn.addEventListener('click', () => {
@@ -11759,7 +11855,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.4.2',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.5.0',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -12026,7 +12122,7 @@
       {
         id: 'whatsnew',
         keys: [/what.s new|version|changelog|5\.0|v5/i],
-        answer: () => 'Version 5.3.0 adds a section list you can open from the header (or with N) that jumps straight to any panel, a Sectors panel that reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities, and removes the last trace of the old event identity so the build is purely the open-source project. Version 5.2.0 gives every panel one design language: shared surface, elevation and typography tokens, a gradient section badge, unified controls and focus rings, full-width sections 9–12, and light, high-contrast and forced-colours variants of all of it. Version 5.1.0 adds an audio tour with twelve stops, real-time voice chat with a typed fallback, a My Place panel with precise coordinates and the time of every reading, nine lessons, the Signal & Orbit game across four levels, and a privacy step with an explicit agreement. Version 5.0.0 removed the event branding, added this Science & Technology panel with an offline assistant plus optional live model, added a real-time push relay with server-sent events and polling fallback, and deleted every fabricated value (demo events, random sparklines, invented solar wind and air-quality numbers). It also fixed the AQI maths and time-zone indexing, the broken CSV export, keyboard access to the charts, the footer/version drift, and made Record capture video as the docs always claimed. See CHANGELOG.md for the detail.'
+        answer: () => 'Version 5.5.0 adds a three-step text size, an offline banner that appears when the device loses its connection, a save button for the reader transcript, and the keyboard help you are reading now. Version 5.4.x made the chosen language the spoken language: voices are resolved per language and never cached empty, Android is left to choose the voice from the language tag, interrupted speech starts on the next tick, a swallowed sentence is retried once, and a speech check reports exactly which voice is in use. Version 5.3.0 added the section list you can open from the header (or with N) and the Sectors panel, which reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities. Version 5.2.0 gave every panel one design language, with light, high-contrast and forced-colours variants. Version 5.1.0 added the twelve-stop audio tour, voice chat with a typed fallback, My Place, nine lessons, the Signal & Orbit game and the privacy step. Version 5.0.0 removed the old event branding, added this panel with an offline assistant plus an optional live model, added the push relay with polling fallback, and deleted every fabricated value. See CHANGELOG.md for the detail.'
       },
       {
         id: 'listen',
@@ -13756,6 +13852,32 @@
       return lines;
     }
 
+    /** Hand the visitor the transcript as a file, so what was heard can be kept. */
+    function save() {
+      const stamp = new Date();
+      const version = (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '';
+      const text = (lastText || 'Nothing read yet.')
+        + '\n\n— MSB Earth View ' + version + ' · ' + stamp.toISOString()
+        + '\nLanguage: ' + ((state && state.lang) || 'en')
+        + '\nEvery line above was on screen when it was read; nothing here was invented.\n';
+      try {
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'msb-transcript-' + stamp.toISOString().slice(0, 10) + '.txt';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (err) { /* ignore */ } }, 1500);
+      } catch (err) {
+        /* No Blob/download support: the transcript is still on screen. */
+      }
+      write(text);
+      return text;
+    }
+
     /** Prove which language is actually being spoken, in that language. */
     function speakSample() {
       const d = dict();
@@ -13791,6 +13913,8 @@
     if (btnCheck) btnCheck.addEventListener('click', speakCheck);
     const btnSample = document.getElementById('voiceSampleBtn');
     if (btnSample) btnSample.addEventListener('click', speakSample);
+    const btnSave = document.getElementById('readSaveBtn');
+    if (btnSave) btnSave.addEventListener('click', save);
 
     /* Shortcuts avoid the ones the sonification stage already owns
        (space, 1-4, v, r, d, s, t, o, f, l, h). E = explain, W = where. */
@@ -13809,7 +13933,7 @@
       return pinned;
     }
 
-    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, sample: speakSample, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
+    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, sample: speakSample, save, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
   })();
   window.msbReader = Reader;
 
@@ -13972,6 +14096,8 @@
     el.orbitToggle.checked = state.orbit;
 
     initTheme();
+    initTextSize();
+    initNetBanner();
     bindUI();
 
     /* Make every "click to hear" canvas reachable and operable from the keyboard. */
@@ -14024,7 +14150,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.4.2',
+    version: '5.5.0',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),

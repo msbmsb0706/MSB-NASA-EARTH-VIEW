@@ -2,6 +2,28 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.5.0] — 2026-12-05
+
+### Added
+- **Three-step text size** (header **A**): normal → large (110%) → extra large (125%), remembered per device,
+  announced through the live region and reflected in the button's `aria-label`. The scale lives on `<html>`, so
+  every rem in the design follows it; canvas geometry is unaffected because the stage measures its own box.
+- **An offline banner.** When the device drops its connection a bar appears above the header saying live feeds are
+  paused and every value keeps the time it was fetched. `navigator.onLine` is the only claim it makes —
+  whether the *relay* answered stays with the PUSH / STALE / POLL badges.
+- **⬇ Save transcript** in the reader card: the spoken text, the version, the language and a timestamp written to a
+  dated `.txt` file, with an explicit line that everything in it was on screen when it was read.
+- Keyboard help now documents <kbd>E</kbd> / <kbd>W</kbd>, the reader, the text sizes and the offline banner.
+
+### Fixed
+- The assistant's "what's new" answer was still describing 5.3.0 while the app shipped 5.4.x. It now matches the
+  change log — the panel should never be the last place to know the version.
+
+### Tests
+- `tools/dom-test.mjs` covers the three-step cycle and its persistence, the offline/online banner, a real
+  `<a download>` transcript save (asserting the dated filename and that the file states its provenance), and the
+  help text mentioning the new keys.
+
 ## [5.4.2] — 2026-12-05
 
 ### Fixed — Chrome on Android spoke English with Tamil selected

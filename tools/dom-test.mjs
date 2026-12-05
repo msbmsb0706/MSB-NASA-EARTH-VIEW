@@ -112,6 +112,18 @@ function shims(window) {
       addEventListener(type, fn) { if (type === 'voiceschanged') window.__voiceHandlers.push(fn); },
       removeEventListener() {}
     };
+    /* Downloads: an <a download> click is recorded instead of navigating. */
+    window.__downloads = [];
+    const origAnchorClick = window.HTMLAnchorElement.prototype.click;
+    window.HTMLAnchorElement.prototype.click = function click() {
+      if (this.hasAttribute && this.hasAttribute('download')) {
+        window.__downloads.push(this.getAttribute('download'));
+        return undefined;
+      }
+      return origAnchorClick.apply(this, arguments);
+    };
+    window.URL.createObjectURL = () => 'blob:msb-test';
+    window.URL.revokeObjectURL = () => {};
     window.scrollTo = () => {};
     window.HTMLElement.prototype.scrollIntoView = () => {};
   }
@@ -139,7 +151,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.4.2', 'version reported as 5.4.2');
+  check(win.MSB_EARTH_VIEW.version === '5.5.0', 'version reported as 5.5.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -154,7 +166,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.4.2', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.5.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -313,6 +325,53 @@ check(/unavailable/.test(doc.getElementById('sec_agriGdd').textContent),
 check(/unavailable/.test(doc.getElementById('sec_waterEt0').textContent), 'a failed weather call marks every dependent card');
 check(/Open-Meteo did not answer/.test(doc.getElementById('sec_agriGddAt').textContent), 'the card says why it is empty');
 check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus').textContent), 'the panel explains the failure');
+
+// --- v5.5.0: comfortable text, an honest offline banner, a transcript you can keep
+{
+  const btn = doc.getElementById('textBtn');
+  check(!!btn, 'the header offers a text-size control');
+  const steps = [];
+  for (let i = 0; i < 3; i += 1) {
+    btn.click();
+    steps.push(doc.documentElement.getAttribute('data-text') || 'normal');
+  }
+  check(steps.join(',') === 'large,xlarge,normal', 'it cycles three steps and returns to normal (' + steps.join(' → ') + ')');
+  btn.click();
+  check(doc.documentElement.getAttribute('data-text') === 'large', 'the chosen step is applied to the page');
+  check(btn.getAttribute('aria-pressed') === 'true', 'the button reports its pressed state');
+  check(/large/.test(btn.getAttribute('aria-label')), 'and says which step it is on (' + btn.getAttribute('aria-label') + ')');
+  check(win.localStorage.getItem('msb-text-size') === 'large', 'the choice is remembered on the device');
+  btn.click(); btn.click();
+  check(doc.documentElement.getAttribute('data-text') === null, 'and it can be put back');
+
+  const banner = doc.getElementById('netBanner');
+  check(!!banner, 'there is a connection banner');
+  check(banner.hidden === true, 'it stays hidden while the device is online');
+  Object.defineProperty(win.navigator, 'onLine', { value: false, configurable: true });
+  win.dispatchEvent(new win.Event('offline'));
+  check(banner.hidden === false, 'it appears when the device goes offline');
+  check(/keeps the time|Offline/i.test(banner.textContent), 'and says that values keep their timestamps');
+  Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
+  win.dispatchEvent(new win.Event('online'));
+  check(banner.hidden === true, 'and it goes away when the connection returns');
+
+  const saveBtn = doc.getElementById('readSaveBtn');
+  check(!!saveBtn, 'the reader offers a saved copy of its transcript');
+  win.msbReader.read();
+  await wait(120);
+  const before = (win.__downloads || []).length;
+  const text = win.msbReader.save();
+  check((win.__downloads || []).length === before + 1, 'pressing save downloads one file');
+  check(/msb-transcript-\d{4}-\d{2}-\d{2}\.txt/.test(win.__downloads[win.__downloads.length - 1] || ''),
+    'the file is dated (' + win.__downloads[win.__downloads.length - 1] + ')');
+  check(/MSB Earth View/.test(text) && /Language:/.test(text), 'the file names the version and the language');
+  check(/nothing here was invented/i.test(text), 'and states that everything in it was on screen');
+  check(text.length > 100, 'the file actually contains the transcript (' + text.length + ' chars)');
+
+  const help = doc.getElementById('helpDialog').textContent;
+  check(/Read the section you are on aloud/.test(help), 'the keyboard help lists the reader shortcut');
+  check(/three-step\s+text size/.test(help), 'and the new display controls');
+}
 
 // --- the chosen language is the spoken language (the reported bug)
 {
