@@ -2868,6 +2868,7 @@
           <button type="button" class="btn" id="readStopBtn" aria-keyshortcuts="Escape">⏹ <span data-i18n="readStop">Stop</span></button>
           <button type="button" class="btn" id="readNavBtn" aria-keyshortcuts="N">☰ Every section</button>
           <button type="button" class="btn" id="voiceCheckBtn">🩺 Speech check</button>
+          <button type="button" class="btn" id="voiceSampleBtn">🔉 Hear this language</button>
         </div>
         <div class="guide-row">
           <label for="cmdInput" class="cmd-label">Type a command or a question
@@ -3826,7 +3827,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.4.1</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.4.2</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -10942,6 +10943,10 @@
       de: 'de-DE', zh: 'zh-CN', ja: 'ja-JP', ar: 'ar-SA', pt: 'pt-BR', ru: 'ru-RU'
     };
     const langTag = () => BCP47[(state && state.lang) || 'en'] || (state && state.lang) || 'en';
+    /* Android's engine picks its voice from `utterance.lang` and can ignore (or
+       mis-apply) an explicit voice object — pinning an English voice there is
+       exactly how "Tamil selected, English spoken" happens. */
+    const isAndroid = () => /Android/i.test((window.navigator && window.navigator.userAgent) || '');
 
     /* Speech should never read markup aloud. */
     function plain(text) {
@@ -11089,7 +11094,8 @@
       u.rate = clamp(item.rate || rate, 0.5, 2);
       u.pitch = item.pitch == null ? 1 : item.pitch;
       const v = pickVoice(u.lang);
-      if (v) u.voice = v;
+      /* On Android keep `lang` in charge unless the user picked a voice by hand. */
+      if (v && (!isAndroid() || chosen)) u.voice = v;
       let started = false;
       let watch = null;
       const clearWatch = () => { if (watch) { clearTimeout(watch); watch = null; } };
@@ -11317,6 +11323,8 @@
           tag,
           voice: match ? (match.name + ' (' + match.lang + ')') : 'browser default',
           chosen: chosen ? chosen.name : 'automatic',
+          engine: isAndroid() ? 'android (language chooses the voice)' : 'platform voice list',
+          pinned: !!chosen || (!isAndroid() && !!match),
           speaking,
           queued: queue.length,
           last: log.length ? log[log.length - 1] : null
@@ -11751,7 +11759,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.4.1',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.4.2',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -13748,6 +13756,17 @@
       return lines;
     }
 
+    /** Prove which language is actually being spoken, in that language. */
+    function speakSample() {
+      const d = dict();
+      const tag = Voice.tag();
+      const lines = [d.announce, d.readSection, d.navTitle].filter(Boolean);
+      const text = lines.join('. ') + '.';
+      write(text + '\n(' + tag + ' · ' + (window.msbVoice ? Voice.diagnose(tag).voice : 'no engine') + ')');
+      if (window.msbVoice && Voice.supported) Voice.speak(text, { interrupt: true, lang: tag });
+      return text;
+    }
+
     /* If the engine rejects a sentence, say so where the text is. */
     document.addEventListener('msb:speech', (ev) => {
       const d = ev.detail || {};
@@ -13770,6 +13789,8 @@
     if (btnNav) btnNav.addEventListener('click', () => { if (window.msbNav) window.msbNav.open(); });
     const btnCheck = document.getElementById('voiceCheckBtn');
     if (btnCheck) btnCheck.addEventListener('click', speakCheck);
+    const btnSample = document.getElementById('voiceSampleBtn');
+    if (btnSample) btnSample.addEventListener('click', speakSample);
 
     /* Shortcuts avoid the ones the sonification stage already owns
        (space, 1-4, v, r, d, s, t, o, f, l, h). E = explain, W = where. */
@@ -13788,7 +13809,7 @@
       return pinned;
     }
 
-    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
+    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, sample: speakSample, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
   })();
   window.msbReader = Reader;
 
@@ -14003,7 +14024,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.4.1',
+    version: '5.4.2',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),

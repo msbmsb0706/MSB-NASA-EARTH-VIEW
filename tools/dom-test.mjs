@@ -139,7 +139,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.4.1', 'version reported as 5.4.1');
+  check(win.MSB_EARTH_VIEW.version === '5.4.2', 'version reported as 5.4.2');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -154,7 +154,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.4.1', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.4.2', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -428,6 +428,38 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
   check(stalled, 'an engine that never starts is reported as stalled, after one retry');
   check(/never started speaking/.test(out()), 'and the reader says so where the text is');
   win.msbVoice.stop();
+
+  /* Chrome on Android mis-applies an explicit voice object: pinning one is how
+     "Tamil selected, English spoken" happened there. Language must lead. */
+  {
+    const realUA = win.navigator.userAgent;
+    Object.defineProperty(win.navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36', configurable: true });
+    win.__spoken.length = 0;
+    win.msbVoice.speak('வணக்கம்.', { lang: 'ta-IN', interrupt: true });
+    await wait(200);
+    const androidU = win.__spoken[win.__spoken.length - 1];
+    check(!!androidU && androidU.lang === 'ta-IN' && !androidU.voice,
+      'on Android the language leads and no voice object is pinned');
+    check(/android/.test(win.msbVoice.diagnose('ta-IN').engine), 'the speech check says which engine rule is in force');
+    Object.defineProperty(win.navigator, 'userAgent', { value: realUA, configurable: true });
+  }
+
+  /* Hearing the chosen language, on demand, in that language. */
+  {
+    const sel = doc.getElementById('langSelect');
+    sel.value = 'ta';
+    sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(120);
+    win.__spoken.length = 0;
+    const sample = win.msbReader.sample();
+    await wait(220);
+    const sampleU = win.__spoken[win.__spoken.length - 1];
+    check(!!sampleU && sampleU.lang === 'ta-IN', 'the sample speaks in the chosen language tag (' + ((sampleU || {}).lang) + ')');
+    check(/தேர்ந்தெடுக்கப்பட்டது/.test(sample), 'the sample is translated text, not English');
+    sel.value = 'en';
+    sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+    await wait(120);
+  }
 
   const report = win.msbReader.check();
   check(/Voices installed: 3/.test(report.join('\n')), 'the speech check reports the engine state honestly');

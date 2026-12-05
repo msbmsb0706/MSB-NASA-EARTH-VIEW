@@ -6,7 +6,7 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.4.1** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.4.2** · works in a normal browser · no account, no installation, no tracking.
 
 One build, one identity: an **open-source Earth science project** by MSB Creative Studios. There is no event
 badge, no second variant and no runtime brand switch to explain — `index.html` is the whole app.
@@ -321,7 +321,10 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
 - **If your device has no voice for a language, the app tells you** — on screen and in the guide's status line —
   instead of silently reading your language with an English voice. Nothing is claimed that the device cannot do.
 - **🩺 Speech check** (reader card) prints and speaks what the engine actually has: voices installed, the tag for
-  the chosen language, the exact voice that will be used, and the result of the last attempt. If a browser
+  the chosen language, the exact voice that will be used, which rule is in force (on Android the *language*
+  chooses the voice; elsewhere the app pins a matching one), and the result of the last attempt.
+- **🔉 Hear this language** speaks three translated interface sentences in the chosen language and prints the tag
+  and voice used — the quickest way to tell "the language is wrong" from "the following content is English". If a browser
   accepts a sentence and never starts it (some embedded frames, muted outputs), the app retries once and then
   says so in the transcript rather than leaving you in silence.
 - The document `lang` attribute follows the interface language, so a screen reader pronounces Tamil as Tamil.

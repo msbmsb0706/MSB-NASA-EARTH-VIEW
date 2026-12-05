@@ -2,6 +2,20 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.4.2] — 2026-12-05
+
+### Fixed — Chrome on Android spoke English with Tamil selected
+- **Android chooses the voice from `utterance.lang`, and an explicit `voice` object can override it.** The app was
+  pinning a matched voice everywhere, so on Android a mismatch (or a fallback English voice) won over the tag.
+  Android now gets the language only; a voice is pinned there only when the visitor picked one in the list.
+- `msbVoice.diagnose()` reports which rule is in force (`android (language chooses the voice)` or
+  `platform voice list`) so this is visible rather than inferred.
+
+### Added
+- **🔉 Hear this language** — speaks the confirmation, the "read this section" label and the drawer title in the
+  chosen language, and prints the tag and the voice it used. If that is Tamil, the language works; what follows
+  in English is the English *content*, by design.
+
 ## [5.4.1] — 2026-12-05
 
 ### Fixed — the v5.4.0 speech work could be silent in a real browser
