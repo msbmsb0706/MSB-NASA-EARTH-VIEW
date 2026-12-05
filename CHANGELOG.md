@@ -2,6 +2,107 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.8.0] — 2026-12-05
+
+### Added
+- **Section 14, card 4: real data, same arithmetic.** The three cards above run on numbers you choose; this one runs
+  the same formulas over the last real reading — Open-Meteo's temperature, humidity and PM2.5 for the coordinate in
+  section 10 — and prints our heat index and our AQI next to the source's own AQI, including how far apart they are
+  and why an index is only as comparable as its averaging window. Until a real reading arrives the card stays empty
+  and says so; it never shows a sample value.
+- **📡 Read the air here, now** in the same card: fetches today's temperature, humidity and PM2.5 for the coordinate
+  in section 10 without leaving the section, and says why it cannot when there is no fix or no answer.
+- **⬅ Put these numbers in the sliders** copies the live temperature, humidity and PM2.5 into the sliders above
+  (clamped to their ranges), so the same arithmetic can be carried out by hand on today's air.
+- The last reading is kept as numbers in `window.msbReading` (with its time and coordinate) so any panel can reuse it
+  instead of re-fetching, and section 14 redraws whenever section 11 refreshes.
+
+### Fixed
+- **The cities-and-heat card could throw and freeze the whole Sectors panel.** `appMax` was used before its `const`
+  declaration, so whenever Open-Meteo returned a daily maximum — that is, almost always — `paintWeather` raised a
+  `ReferenceError`, `refresh()` rejected, `busy` stayed `true`, and every later refresh returned immediately. The
+  panel looked permanently "unavailable". The declaration is hoisted, the paint calls are wrapped, and `busy` is
+  cleared in a `finally` so one bad card can no longer wedge the other six.
+- **The reader no longer glues label and value together.** A row is `<span class="k">` next to `<span class="v">`
+  with no whitespace, so `textContent` read "Soil moisture 0-7 cm0.21". Label/value rows are now spoken as sentences
+  ("Soil moisture 0–7 cm (m³/m³): 0.21 (hourly value for 10:00 IST)"), and section 14's readouts are included.
+
+### Tests
+- A canned Open-Meteo response is run through the real Sectors refresh: the city card draws (the regression above),
+  the reading is stored as numbers, section 14 shows the source values, computes the heat index from them, prints
+  our AQI beside the source's, states the gap, and the copy button moves the values into the sliders.
+- The reader is asserted to say "One orbit takes: 92.4 min" rather than gluing the words together.
+
+## [5.7.0] — 2026-12-05
+
+### Added
+- **Section 14 · Why so many satellites — orbits, sunlight and the arithmetic.** A new destination in the drawer
+  (`14 · How it works`) that answers "what is this, how does it work, where does the number come from" with live
+  controls rather than prose alone.
+  - **Orbit lab:** an altitude slider (200–36 000 km) computes the period from Kepler's third law, the orbital speed,
+    laps per day, the ground radius the satellite can see, the band it is in, and what actually flies at that height.
+    The formula and everything it ignores (circular orbit, point mass, no drag, no J2) sit under the result.
+  - **Moon card:** phase, illumination, age and the next new and full moons from the mean synodic month, with the
+    honest half-day drift stated. The Sun's position is already computed in section 8, so it is not duplicated here.
+  - **Shown arithmetic:** temperature and humidity drive the NWS heat index (Rothfusz plus both official corrections),
+    PM2.5 drives the US EPA index — each printing the substitution line with its own numbers, its breakpoints and its
+    limits (shade and light wind; EPA rather than WHO or CPCB).
+  - **Three notes:** why there are thousands of satellites, what is genuinely hard about Earth observation, and what
+    this app cannot tell you.
+
+### Tests
+- The orbit lab is pinned to the published sanity values (400 km → 92.4 min, 7.67 km/s, 15.5 laps a day; 35 786 km →
+  23.93 h, one lap a day, a ground radius over 8 000 km), the AQI to its breakpoints (PM2.5 35 → 99, 0 → 0, 500 → 500),
+  the heat index to its band and its below-80 °F simple form, and the Moon to a real full moon (2026-01-03) and a real
+  new moon (2026-01-18). The sliders are moved and the readouts and shown substitutions are asserted, and section 14 is
+  read through the same reader as every other panel. The nav, the command layer and *Where am I?* are now counted at 14.
+
+## [5.6.0] — 2026-12-05
+
+### Added
+- **The screen stays awake while it speaks.** `navigator.wakeLock` is held from the first spoken word to the last,
+  then released — nothing keeps the screen on when the app is silent. Re-acquired if the tab becomes visible again
+  mid-sentence. Android stops speech when the screen sleeps, which made long readings stop halfway.
+- **↗ Share this section** in the reader card: title, the transcript, and a deep link to the section the reader is
+  on, to `navigator.share` where it exists, otherwise the clipboard, otherwise a visible line to copy. Only ever on
+  an explicit press — nothing leaves the device on its own.
+
+### Fixed
+- **Stop really stops.** A swallowed-utterance retry could fire 1.5 s after the visitor pressed Stop and start
+  speaking again. `stop()` now cancels the pending retry as well as the queue.
+
+### Tests
+- Wake Lock is asserted at the speech boundary (requested while speaking, released when the last sentence ends),
+  the share sheet payload (app name, text, `#section` deep link) is asserted, and a silent-engine run proves that
+  Stop cannot be followed by a late retry.
+
+### Still not adding
+- A service worker / PWA shell: extra files and a cache that would have to stay truthful, for a benefit the single
+  file already gives.
+- Machine-translated content: 20 interface languages are honest; 40 machine-translated science blocks would not be.
+
+## [5.5.0] — 2026-12-05
+
+### Added
+- **Three-step text size** (header **A**): normal → large (110%) → extra large (125%), remembered per device,
+  announced through the live region and reflected in the button's `aria-label`. The scale lives on `<html>`, so
+  every rem in the design follows it; canvas geometry is unaffected because the stage measures its own box.
+- **An offline banner.** When the device drops its connection a bar appears above the header saying live feeds are
+  paused and every value keeps the time it was fetched. `navigator.onLine` is the only claim it makes —
+  whether the *relay* answered stays with the PUSH / STALE / POLL badges.
+- **⬇ Save transcript** in the reader card: the spoken text, the version, the language and a timestamp written to a
+  dated `.txt` file, with an explicit line that everything in it was on screen when it was read.
+- Keyboard help now documents <kbd>E</kbd> / <kbd>W</kbd>, the reader, the text sizes and the offline banner.
+
+### Fixed
+- The assistant's "what's new" answer was still describing 5.3.0 while the app shipped 5.4.x. It now matches the
+  change log — the panel should never be the last place to know the version.
+
+### Tests
+- `tools/dom-test.mjs` covers the three-step cycle and its persistence, the offline/online banner, a real
+  `<a download>` transcript save (asserting the dated filename and that the file states its provenance), and the
+  help text mentioning the new keys.
+
 ## [5.4.2] — 2026-12-05
 
 ### Fixed — Chrome on Android spoke English with Tamil selected

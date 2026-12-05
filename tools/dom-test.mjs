@@ -112,6 +112,30 @@ function shims(window) {
       addEventListener(type, fn) { if (type === 'voiceschanged') window.__voiceHandlers.push(fn); },
       removeEventListener() {}
     };
+    /* Wake Lock and the share sheet, both recorded. */
+    window.__wake = { requests: 0, releases: 0, on: false };
+    window.navigator.wakeLock = {
+      request() {
+        window.__wake.requests += 1;
+        window.__wake.on = true;
+        return Promise.resolve({ release() { window.__wake.releases += 1; window.__wake.on = false; return Promise.resolve(); }, addEventListener() {} });
+      }
+    };
+    window.__shared = [];
+    window.navigator.share = (data) => { window.__shared.push(data); return Promise.resolve(); };
+
+    /* Downloads: an <a download> click is recorded instead of navigating. */
+    window.__downloads = [];
+    const origAnchorClick = window.HTMLAnchorElement.prototype.click;
+    window.HTMLAnchorElement.prototype.click = function click() {
+      if (this.hasAttribute && this.hasAttribute('download')) {
+        window.__downloads.push(this.getAttribute('download'));
+        return undefined;
+      }
+      return origAnchorClick.apply(this, arguments);
+    };
+    window.URL.createObjectURL = () => 'blob:msb-test';
+    window.URL.revokeObjectURL = () => {};
     window.scrollTo = () => {};
     window.HTMLElement.prototype.scrollIntoView = () => {};
   }
@@ -139,7 +163,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.4.2', 'version reported as 5.4.2');
+  check(win.MSB_EARTH_VIEW.version === '5.8.0', 'version reported as 5.7.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -154,7 +178,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.4.2', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.8.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -291,7 +315,7 @@ check(!!doc.getElementById('navToggle') && !!doc.getElementById('sectionNav'), '
 check(win.getComputedStyle(doc.getElementById('sectionNav')).display === 'none',
   'the drawer is closed at boot, not merely marked hidden');
 const navLinks = [...doc.querySelectorAll('#navList .nav-link')];
-check(navLinks.length === 13, 'the nav lists all 13 destinations (' + navLinks.length + ')');
+check(navLinks.length === 14, 'the nav lists all 14 destinations (' + navLinks.length + ')');
 check(navLinks.every((a) => !!doc.getElementById(a.getAttribute('data-target'))),
   'every nav link points at a real element');
 doc.getElementById('navToggle').click();
@@ -313,6 +337,84 @@ check(/unavailable/.test(doc.getElementById('sec_agriGdd').textContent),
 check(/unavailable/.test(doc.getElementById('sec_waterEt0').textContent), 'a failed weather call marks every dependent card');
 check(/Open-Meteo did not answer/.test(doc.getElementById('sec_agriGddAt').textContent), 'the card says why it is empty');
 check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus').textContent), 'the panel explains the failure');
+
+// --- v5.5.0: comfortable text, an honest offline banner, a transcript you can keep
+{
+  const btn = doc.getElementById('textBtn');
+  check(!!btn, 'the header offers a text-size control');
+  const steps = [];
+  for (let i = 0; i < 3; i += 1) {
+    btn.click();
+    steps.push(doc.documentElement.getAttribute('data-text') || 'normal');
+  }
+  check(steps.join(',') === 'large,xlarge,normal', 'it cycles three steps and returns to normal (' + steps.join(' → ') + ')');
+  btn.click();
+  check(doc.documentElement.getAttribute('data-text') === 'large', 'the chosen step is applied to the page');
+  check(btn.getAttribute('aria-pressed') === 'true', 'the button reports its pressed state');
+  check(/large/.test(btn.getAttribute('aria-label')), 'and says which step it is on (' + btn.getAttribute('aria-label') + ')');
+  check(win.localStorage.getItem('msb-text-size') === 'large', 'the choice is remembered on the device');
+  btn.click(); btn.click();
+  check(doc.documentElement.getAttribute('data-text') === null, 'and it can be put back');
+
+  const banner = doc.getElementById('netBanner');
+  check(!!banner, 'there is a connection banner');
+  check(banner.hidden === true, 'it stays hidden while the device is online');
+  Object.defineProperty(win.navigator, 'onLine', { value: false, configurable: true });
+  win.dispatchEvent(new win.Event('offline'));
+  check(banner.hidden === false, 'it appears when the device goes offline');
+  check(/keeps the time|Offline/i.test(banner.textContent), 'and says that values keep their timestamps');
+  Object.defineProperty(win.navigator, 'onLine', { value: true, configurable: true });
+  win.dispatchEvent(new win.Event('online'));
+  check(banner.hidden === true, 'and it goes away when the connection returns');
+
+  const saveBtn = doc.getElementById('readSaveBtn');
+  check(!!saveBtn, 'the reader offers a saved copy of its transcript');
+  win.msbReader.read();
+  await wait(120);
+  const before = (win.__downloads || []).length;
+  const text = win.msbReader.save();
+  check((win.__downloads || []).length === before + 1, 'pressing save downloads one file');
+  check(/msb-transcript-\d{4}-\d{2}-\d{2}\.txt/.test(win.__downloads[win.__downloads.length - 1] || ''),
+    'the file is dated (' + win.__downloads[win.__downloads.length - 1] + ')');
+  check(/MSB Earth View/.test(text) && /Language:/.test(text), 'the file names the version and the language');
+  check(/nothing here was invented/i.test(text), 'and states that everything in it was on screen');
+  check(text.length > 100, 'the file actually contains the transcript (' + text.length + ' chars)');
+
+  /* The screen is held awake exactly as long as something is being spoken. */
+  const wakeBefore = win.__wake.requests;
+  win.__spoken.length = 0;
+  win.msbVoice.speak('A sentence that keeps the screen awake while it plays.', { interrupt: true });
+  await wait(200);
+  check(win.__wake.requests > wakeBefore, 'the screen is held awake while it speaks (' + (win.__wake.requests - wakeBefore) + ' request)');
+  check(win.__wake.on === false, 'and released as soon as the last sentence ends');
+  win.__silentEngine = true;     // a silent engine never ends on its own
+  win.msbVoice.speak('Hold the lock while this never starts.', { interrupt: true });
+  await wait(120);
+  win.msbVoice.stop();
+  await wait(40);
+  check(win.__wake.on === false && win.__wake.releases >= 1, 'and released the moment it stops');
+  const afterStop = win.__spoken.length;
+  await wait(1700);
+  check(win.__spoken.length === afterStop, 'stop() also cancels the swallowed-utterance retry, so it cannot speak later');
+  win.__silentEngine = false;
+
+  /* Sharing is an explicit action and carries a deep link to this section. */
+  {
+    const shareBtn = doc.getElementById('readShareBtn');
+    check(!!shareBtn, 'the reader can hand a section to another app');
+    const before = win.__shared.length;
+    const result = win.msbReader.share();
+    check(win.__shared.length === before + 1, 'pressing share opens the share sheet once');
+    const payload = win.__shared[win.__shared.length - 1] || {};
+    check(/MSB Earth View/.test(payload.title || ''), 'the payload names the app');
+    check(/#[A-Za-z]+$/.test(payload.url || ''), 'and deep-links to the section (' + payload.url + ')');
+    check(result.via === 'share', 'the report says which route was used');
+  }
+
+  const help = doc.getElementById('helpDialog').textContent;
+  check(/Read the section you are on aloud/.test(help), 'the keyboard help lists the reader shortcut');
+  check(/three-step\s+text size/.test(help), 'and the new display controls');
+}
 
 // --- the chosen language is the spoken language (the reported bug)
 {
@@ -390,11 +492,11 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
 // --- reach every section and hear it, by keyboard, by command, by voice
 {
   const out = () => doc.getElementById('readerOut').textContent;
-  check(win.msbCommands.count() === 13, 'the command layer knows all 13 sections (' + win.msbCommands.count() + ')');
+  check(win.msbCommands.count() === 14, 'the command layer knows all 14 sections (' + win.msbCommands.count() + ')');
   check(win.msbCommands.run('11') === true, 'a bare number opens its section');
   check(/Opened/.test(out()) && /Sectors/.test(out()), 'the jump is confirmed on screen as well as aloud');
   check(win.msbCommands.run('where am i') === true, '"where am i" is a command');
-  check(/11 \/ 13/.test(out()), 'it reports the position by the number the app shows (' + out().split('\n')[0] + ')');
+  check(/11 \/ 14/.test(out()), 'it reports the position by the number the app shows (' + out().split('\n')[0] + ')');
   win.__spoken.length = 0;
   check(win.msbCommands.run('read this') === true, '"read this" is a command');
   await wait(260);
@@ -412,7 +514,7 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
 
   const before = out();
   doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'w', bubbles: true }));
-  check(out() !== before && /13/.test(out()), 'the W key says where you are (' + out().split('\n')[0] + ')');
+  check(out() !== before && /12 \/ 14/.test(out()), 'the W key says where you are (' + out().split('\n')[0] + ')');
   doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'e', bubbles: true }));
   check(out().length > 60, 'the E key reads the screen');
   doc.getElementById('readSectionBtn').click();
@@ -497,6 +599,129 @@ dom.window.close();
   const fatalConsent = consentErrors.filter((e) => !/not implemented|Could not parse CSS|getContext|WebGL|AudioContext|Not implemented|offline in test|privacy terms/i.test(e));
   check(fatalConsent.length === 0, 'blocked boot raises no uncaught errors' + (fatalConsent.length ? ': ' + fatalConsent.slice(0, 2).join(' | ') : ''));
   blocked.window.close();
+}
+
+// --- section 14 does the arithmetic in front of the reader
+{
+  const how = win.msbHow;
+  check(!!how, 'the how-it-works module is exposed for inspection');
+
+  const iss = how.orbit(400);
+  check(Math.abs(iss.period / 60 - 92.4) < 0.5, 'a 400 km orbit takes about 92.4 minutes (' + (iss.period / 60).toFixed(1) + ')');
+  check(Math.abs(iss.speed - 7.67) < 0.05, 'it moves at about 7.67 km/s (' + iss.speed.toFixed(2) + ')');
+  check(Math.abs(iss.revs - 15.5) < 0.3, 'that is about 15.5 laps a day (' + iss.revs.toFixed(2) + ')');
+
+  const geo = how.orbit(35786);
+  check(Math.abs(geo.period / 3600 - 23.93) < 0.05, 'geostationary altitude gives a 23.93-hour orbit (' + (geo.period / 3600).toFixed(2) + ' h)');
+  check(geo.revs > 0.99 && geo.revs < 1.01, 'so it laps exactly once per day (' + geo.revs.toFixed(3) + ')');
+  check(/geostationary/.test(geo.band), 'and it is named as the geostationary belt');
+  check(geo.horizon > 8000, 'it sees a huge ground radius (' + Math.round(geo.horizon) + ' km)');
+
+  const aqi = how.aqi(35);
+  check(aqi.aqi === 99, 'PM2.5 35 gives AQI 99 on the EPA scale (' + aqi.aqi + ')');
+  check(/moderate/.test(aqi.band), 'and that is the moderate band (' + aqi.band + ')');
+  check(how.aqi(0).aqi === 0 && how.aqi(500).aqi === 500, 'the ends of the scale hold');
+
+  const hi = how.heatIndex(32, 70);
+  check(hi.c > 38 && hi.c < 46, '32 °C at 70 % humidity feels like the low 40s (' + hi.c.toFixed(1) + ' °C)');
+  check(hi.c > 32, 'humidity makes it feel hotter than the air');
+  check(how.heatIndex(25, 40).usedSimple === true, 'below 80 °F the simple NWS form is used');
+
+  const moon = how.moon(new win.Date(Date.UTC(2026, 0, 3, 10, 0, 0)));
+  check(/full/.test(moon.name), 'the Moon is full around 2026-01-03 (' + moon.name + ')');
+  check(moon.illum > 0.97, 'and almost entirely lit (' + (moon.illum * 100).toFixed(0) + ' %)');
+  const m2 = how.moon(new win.Date(Date.UTC(2026, 0, 18, 20, 0, 0)));
+  check(m2.illum < 0.05, 'and new around 2026-01-18 (' + (m2.illum * 100).toFixed(1) + ' %)');
+  check(moon.nextNew > 0 && moon.nextNew < 29.6, 'the next new moon is always inside one synodic month');
+
+  // the sliders drive the readouts
+  const alt = doc.getElementById('orbitAlt');
+  alt.value = '400';
+  alt.dispatchEvent(new win.Event('input', { bubbles: true }));
+  check(/92/.test(doc.getElementById('orbitPeriod').textContent), 'moving the altitude slider changes the period (' + doc.getElementById('orbitPeriod').textContent + ')');
+  check(/ISS/.test(doc.getElementById('orbitKnown').textContent), 'and names what flies there (' + doc.getElementById('orbitKnown').textContent + ')');
+
+  const pm = doc.getElementById('mathPm');
+  pm.value = '35';
+  pm.dispatchEvent(new win.Event('input', { bubbles: true }));
+  check(doc.getElementById('mathAqi').textContent === '99', 'the PM2.5 slider produces AQI 99 in the readout');
+  const work = doc.getElementById('mathAqiWork').textContent;
+  check(/35\.4 — 12\.1|35\.4\s*−\s*12\.1/.test(work) && /99/.test(work), 'and shows the substitution, not just the answer');
+  check(/PM2\.5 35/.test(work), 'the derivation starts from the input');
+
+  check(win.msbReading && win.msbReading.at === null, 'no live reading exists before any feed answers');
+  check(/No reading yet/.test(doc.getElementById('howLiveNote').textContent), 'and the live card says so instead of inventing one');
+  check(!!doc.getElementById('howLiveFetch'), 'the card offers a button that reads the air on demand');
+  check(doc.getElementById('howLiveHi').textContent === '—', 'the live heat index stays empty');
+
+  // it is reachable by the same reader as everything else
+  doc.getElementById('howRead').focus();
+  doc.getElementById('howRead').click();
+  check(/Why so many satellites|Orbit lab|satellites/.test(doc.getElementById('readerOut').textContent), 'Read this section reads section 14');
+  const readBack = doc.getElementById('readerOut').textContent;
+  check(/One orbit takes: 92\.4 min/.test(readBack), 'the reader speaks label and value as a sentence (' + (readBack.match(/One orbit takes[^.]*/) || ['missing'])[0] + ')');
+  check(/Speed: 7\.67 km\/s/.test(readBack), 'and does the same for every readout');
+  check(!/Bandlow|takes92/.test(readBack), 'no words are glued together');
+  win.msbReader.stop();
+}
+
+// --- a real reading reaches section 14, and one bad card can no longer freeze section 11
+{
+  const canned = (url) => {
+    if (/air-quality/.test(url)) {
+      return { current: { pm2_5: 35, us_aqi: 78, uv_index: 6.2, time: '2026-12-05T10:00' } };
+    }
+    if (/marine/.test(url)) return { current: {} };
+    if (/flood/.test(url)) return { daily: { time: ['2026-12-05'], river_discharge: [12.5] } };
+    return {
+      current: { temperature_2m: 34.2, relative_humidity_2m: 65, wind_speed_10m: 12, cloud_cover: 20, time: '2026-12-05T10:00' },
+      daily: {
+        time: ['2026-12-05', '2026-12-06'],
+        temperature_2m_max: [34.2, 33], temperature_2m_min: [24.1, 24.8],
+        precipitation_sum: [0, 2], et0_fao_evapotranspiration: [4, 4],
+        shortwave_radiation_sum: [20, 18], apparent_temperature_max: [38.4, 37]
+      },
+      hourly: {
+        time: ['2026-12-05T10:00'], soil_moisture_0_to_7cm: [0.2], wind_speed_10m: [12],
+        relative_humidity_2m: [65], cloud_cover: [20], temperature_2m: [30]
+      },
+      timezone_abbreviation: 'IST'
+    };
+  };
+  const realFetch = win.fetch;
+  win.fetch = (url) => Promise.resolve({ ok: true, json: () => Promise.resolve(canned(String(url))) });
+  win.MyPlace.setPosition(13.08, 80.27, { accuracy: 10, source: 'test fix' });
+  await wait(80);
+  await win.msbSectors.refresh();
+  await wait(60);
+
+  check(/34\.2/.test(doc.getElementById('sec_cityMax').textContent),
+    'the cities-and-heat card draws when the source answers (it used to throw a ReferenceError)');
+  check(/feels like 38/.test(doc.getElementById('sec_cityMax').parentNode.textContent)
+    || /feels like 38/.test(doc.getElementById('sec_cityMax').closest('.sector-card').textContent),
+    'and it quotes the apparent temperature the API sent');
+  check(win.msbReading.temp === 34.2 && win.msbReading.rh === 65, 'the reading is kept as numbers (' + win.msbReading.temp + ', ' + win.msbReading.rh + ')');
+  check(win.msbReading.pm === 35 && win.msbReading.aqi === 78, 'including the PM2.5 and the source\'s own AQI');
+
+  check(/34\.2 °C/.test(doc.getElementById('howLiveTemp').textContent), 'section 14 shows the source temperature (' + doc.getElementById('howLiveTemp').textContent + ')');
+  check(/65 %/.test(doc.getElementById('howLiveRh').textContent), 'and its humidity');
+  const expectHi = win.msbHow.heatIndex(34.2, 65).c;
+  check(new RegExp(expectHi.toFixed(1).replace('.', '\\.')).test(doc.getElementById('howLiveHi').textContent),
+    'and computes a heat index from them (' + doc.getElementById('howLiveHi').textContent + ' vs ' + expectHi.toFixed(1) + ')');
+  check(doc.getElementById('howLiveAqiOurs').textContent === '99', 'our AQI from the real PM2.5 is 99');
+  check(doc.getElementById('howLiveAqiSrc').textContent === '78', 'next to the source\'s own 78');
+  check(/points apart/.test(doc.getElementById('howLiveNote').textContent), 'and the disagreement is stated, not smoothed over');
+  check(/not fetched/.test(doc.getElementById('howLiveNote').textContent), 'the note makes clear the index was computed, not downloaded');
+
+  doc.getElementById('howLiveFetch').click();
+  await wait(80);
+  check(/34\.2 °C/.test(doc.getElementById('howLiveTemp').textContent), 'the fetch button in section 14 re-reads the air for the same place');
+  doc.getElementById('howLiveUse').click();
+  check(doc.getElementById('mathTemp').value === '34' && doc.getElementById('mathRh').value === '65' && doc.getElementById('mathPm').value === '35',
+    'the copy button moves the live numbers into the sliders');
+  check(/99/.test(doc.getElementById('mathAqi').textContent), 'and the arithmetic card follows them');
+
+  win.fetch = realFetch;
 }
 
 // --- the single identity is the open-source one, everywhere it is shown

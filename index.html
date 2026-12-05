@@ -115,6 +115,103 @@
   }
   .skip-link:focus { top: 0; }
 
+  /* v5.5.0 — an honest offline banner: the device knows, the page says so. */
+  .net-banner {
+    position: sticky;
+    top: 0;
+    z-index: 130;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fbbf24;
+    background: rgba(245, 158, 11, 0.16);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.45);
+  }
+  .net-banner[hidden] { display: none; }
+  :root[data-theme="light"] .net-banner { color: #92400e; background: #fef3c7; border-bottom-color: #f0c36d; }
+
+  /* ---------------- §14 how it works ---------------- */
+  .how-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px 0 4px;
+  }
+  @media (min-width: 780px) { .how-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1240px) { .how-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  .how-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card-bg);
+    box-shadow: var(--e1);
+  }
+  .how-card h4 { margin: 0; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; }
+  .how-card h4 span { font-size: 1.05rem; }
+
+  .how-field { display: block; font-size: 0.72rem; color: var(--ink-2); margin: 2px 0 0; }
+  .how-field input[type="range"] { width: 100%; accent-color: #38bdf8; margin: 4px 0 2px; }
+  .how-field output { display: inline-block; font-family: var(--mono); font-size: 0.78rem; color: var(--ink); }
+
+  .how-readouts { display: grid; gap: 6px; }
+  .how-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 0.78rem;
+  }
+  .how-row .k { color: var(--ink-2); }
+  .how-row .v { font-family: var(--mono); color: var(--ink); text-align: right; }
+
+  .how-work {
+    margin: 4px 0 0;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(8, 14, 28, 0.55);
+    color: var(--ink-2);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  :root[data-theme="light"] .how-work { background: #f6f8fc; }
+
+  .how-details { font-size: 0.76rem; color: var(--ink-2); }
+  .how-details summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+
+  .how-card-wide { grid-column: 1 / -1; }
+  .how-live-grid { display: grid; gap: 10px; }
+  @media (min-width: 820px) { .how-live-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
+
+  .how-notes {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  @media (min-width: 900px) { .how-notes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .how-note p { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.6; color: var(--ink-2); }
+  .how-note h4 { margin: 0; font-size: 0.84rem; }
+
+  /* Comfortable text: three steps, rem-based, so the whole page scales with it.
+     Canvas geometry is safe — the stage measures its own box. */
+  html[data-text="large"] { font-size: 110%; }
+  html[data-text="xlarge"] { font-size: 125%; }
+
   .sr-only {
     position: absolute !important;
     width: 1px; height: 1px;
@@ -2062,7 +2159,8 @@
   #myPlacePanel,
   #sectorPanel,
   #learnPanel,
-  #gamePanel {
+  #gamePanel,
+  #howPanel {
     grid-column: 1 / -1;
     min-width: 0;
   }
@@ -2571,6 +2669,9 @@
 </head>
 <body>
 
+<div class="net-banner" id="netBanner" role="status" aria-live="polite" hidden>
+  <b>Offline.</b> Live feeds are paused — every value below keeps the time it was fetched. Nothing is faked to fill the gap.
+</div>
 <a class="skip-link" href="#stage">Skip to the sonification stage</a>
 
 <header class="topbar">
@@ -2630,6 +2731,7 @@
     </div>
     <button class="btn icon" id="themeBtn" title="Light / dark theme (L)" aria-label="Switch to light theme">☀</button>
     <button class="btn icon" id="contrastBtn" aria-pressed="false" title="High contrast mode" aria-label="Toggle high contrast mode">◐</button>
+    <button class="btn icon" id="textBtn" aria-pressed="false" title="Text size: normal" aria-label="Text size: normal">A</button>
     <button class="btn icon" id="helpBtn" title="Help and keyboard shortcuts (H)" aria-label="Open help">?</button>
     <button class="btn icon" id="fsBtn" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
   </div>
@@ -2654,6 +2756,7 @@
     <a class="nav-link" href="#sectorPanel" data-target="sectorPanel"><i aria-hidden="true">🌾</i><span data-i18n="secSectors" data-num="11">11 · Sectors</span></a>
     <a class="nav-link" href="#learnPanel" data-target="learnPanel"><i aria-hidden="true">🎓</i><span data-i18n="secLearn" data-num="12">12 · Learn</span></a>
     <a class="nav-link" href="#gamePanel" data-target="gamePanel"><i aria-hidden="true">🎮</i><span data-i18n="secGame" data-num="13">13 · Signal &amp; Orbit</span></a>
+    <a class="nav-link" href="#howPanel" data-target="howPanel"><i aria-hidden="true">🛰️</i><span>14 · How it works</span></a>
     <a class="nav-link" href="#footerConsent" data-target="footerConsent"><i aria-hidden="true">🔒</i><span data-i18n="secPrivacy">Privacy &amp; terms</span></a>
   </nav>
   <div class="nav-foot">
@@ -2869,6 +2972,8 @@
           <button type="button" class="btn" id="readNavBtn" aria-keyshortcuts="N">☰ Every section</button>
           <button type="button" class="btn" id="voiceCheckBtn">🩺 Speech check</button>
           <button type="button" class="btn" id="voiceSampleBtn">🔉 Hear this language</button>
+          <button type="button" class="btn" id="readSaveBtn">⬇ Save transcript</button>
+          <button type="button" class="btn" id="readShareBtn">↗ Share this section</button>
         </div>
         <div class="guide-row">
           <label for="cmdInput" class="cmd-label">Type a command or a question
@@ -3763,6 +3868,154 @@
     </div>
   </section>
 
+  <section class="panel" id="howPanel" aria-labelledby="howTitle">
+    <div class="panel-head">
+      <span class="panel-title" id="howTitle"><b>14</b> 🛰️ Why so many satellites — orbits, sunlight and the arithmetic</span>
+      <span class="panel-meta" id="howMeta">Computed here, from published constants</span>
+    </div>
+    <p class="sci-sub">Cards 1 to 3 are arithmetic done in your browser from public constants and the clock — nothing is
+      fetched and nothing is invented. Card 4 is the other direction: it takes the last real reading this page received
+      and runs the same formulas over it, so you can compare what a source published with what the formula gives.
+      Every approximation states its limit next to the result.</p>
+
+    <div class="how-grid">
+      <div class="how-card">
+        <h4><span aria-hidden="true">🛰️</span> 1 · Orbit lab — altitude decides everything</h4>
+        <p class="sci-sub">A satellite is falling towards the Earth and missing it, forever. The higher it is, the slower it
+          falls, the longer one lap takes, and the more of the planet it sees at once. That trade — detail against coverage
+          against time — is the whole reason there are thousands of them.</p>
+        <label class="how-field" for="orbitAlt">Altitude above the surface
+          <input type="range" id="orbitAlt" min="200" max="36000" step="50" value="700" />
+          <output id="orbitAltOut" for="orbitAlt">700 km</output>
+        </label>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">Band</span><span class="v" id="orbitBand">—</span></div>
+          <div class="how-row"><span class="k">One orbit takes</span><span class="v" id="orbitPeriod">—</span></div>
+          <div class="how-row"><span class="k">Speed</span><span class="v" id="orbitSpeed">—</span></div>
+          <div class="how-row"><span class="k">Laps per day</span><span class="v" id="orbitRevs">—</span></div>
+          <div class="how-row"><span class="k">Ground radius it can see</span><span class="v" id="orbitHorizon">—</span></div>
+          <div class="how-row"><span class="k">What flies here</span><span class="v" id="orbitKnown">—</span></div>
+        </div>
+        <details class="how-details">
+          <summary>The formula, and what it ignores</summary>
+          <pre id="orbitWork" class="how-work">—</pre>
+        </details>
+      </div>
+
+      <div class="how-card">
+        <h4><span aria-hidden="true">🌙</span> 2 · The Moon, right now</h4>
+        <p class="sci-sub">The Moon takes 27.3 days to go round the Earth but 29.5 days to return to the same place
+          <em>relative to the Sun</em> — the extra two days are the Earth's own trip round the Sun. That second number is
+          the one that gives phases, and it is why the date of a full moon is not a fixed day of the month.</p>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">Phase</span><span class="v" id="howMoonPhase">—</span></div>
+          <div class="how-row"><span class="k">Lit</span><span class="v" id="howMoonIllum">—</span></div>
+          <div class="how-row"><span class="k">Age this cycle</span><span class="v" id="howMoonAge">—</span></div>
+          <div class="how-row"><span class="k">Next new moon</span><span class="v" id="howMoonNextNew">—</span></div>
+          <div class="how-row"><span class="k">Next full moon</span><span class="v" id="howMoonNextFull">—</span></div>
+        </div>
+        <div class="guide-row">
+          <button type="button" class="btn" id="skyRecompute">🔄 Recompute from the clock</button>
+        </div>
+        <details class="how-details">
+          <summary>Accuracy, and where the Sun went</summary>
+          <p class="sci-sub" id="moonNote">—</p>
+        </details>
+      </div>
+
+      <div class="how-card">
+        <h4><span aria-hidden="true">🧮</span> 3 · The arithmetic, shown</h4>
+        <p class="sci-sub">Two numbers this app quotes elsewhere, computed from your own inputs so you can watch the
+          substitution happen instead of trusting a black box.</p>
+        <label class="how-field" for="mathTemp">Air temperature
+          <input type="range" id="mathTemp" min="18" max="45" step="1" value="32" />
+          <output id="mathTempOut" for="mathTemp">32 °C</output>
+        </label>
+        <label class="how-field" for="mathRh">Relative humidity
+          <input type="range" id="mathRh" min="10" max="100" step="1" value="70" />
+          <output id="mathRhOut" for="mathRh">70 %</output>
+        </label>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">Heat index</span><span class="v" id="mathHi">—</span></div>
+          <div class="how-row"><span class="k">NWS risk band</span><span class="v" id="mathHiBand">—</span></div>
+        </div>
+        <pre id="mathHiWork" class="how-work">—</pre>
+        <label class="how-field" for="mathPm">PM2.5
+          <input type="range" id="mathPm" min="0" max="300" step="1" value="35" />
+          <output id="mathPmOut" for="mathPm">35 µg/m³</output>
+        </label>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">US EPA AQI</span><span class="v" id="mathAqi">—</span></div>
+          <div class="how-row"><span class="k">Band</span><span class="v" id="mathAqiBand">—</span></div>
+        </div>
+        <pre id="mathAqiWork" class="how-work">—</pre>
+      </div>
+
+      <div class="how-card how-card-wide">
+        <h4><span aria-hidden="true">📡</span> 4 · Real data, same arithmetic</h4>
+        <p class="sci-sub">The three cards above run on numbers you choose. This one runs the <em>same</em> formulas over
+          the last real reading — the temperature, humidity and PM2.5 that Open-Meteo gave for the coordinate in
+          section 10 — and puts our answer next to the source's. Nothing here is a sample: until a real reading
+          arrives this card stays empty and says why.</p>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">Reading used</span><span class="v" id="howLiveAt">—</span></div>
+        </div>
+        <div class="how-live-grid">
+          <div class="how-readouts">
+            <div class="how-row"><span class="k">Source temperature</span><span class="v" id="howLiveTemp">—</span></div>
+            <div class="how-row"><span class="k">Source humidity</span><span class="v" id="howLiveRh">—</span></div>
+            <div class="how-row"><span class="k">Heat index — our formula</span><span class="v" id="howLiveHi">—</span></div>
+          </div>
+          <div class="how-readouts">
+            <div class="how-row"><span class="k">Source PM2.5</span><span class="v" id="howLivePm">—</span></div>
+            <div class="how-row"><span class="k">AQI — the source's own number</span><span class="v" id="howLiveAqiSrc">—</span></div>
+            <div class="how-row"><span class="k">AQI — our breakpoints</span><span class="v" id="howLiveAqiOurs">—</span></div>
+          </div>
+        </div>
+        <p class="sci-sub" id="howLiveNote">No reading yet. Open section 11 and press “Read all seven”, and this card fills in
+          with whatever the source actually sent.</p>
+        <div class="guide-row">
+          <button type="button" class="btn btn-primary" id="howLiveFetch">📡 Read the air here, now</button>
+          <button type="button" class="btn" id="howLiveUse">⬅ Put these numbers in the sliders</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="how-notes">
+      <div class="how-note">
+        <h4>Why this many satellites</h4>
+        <p>Altitude is a trade. Low orbits (400–2 000 km) see fine detail but race past — the ISS covers the whole sky in
+        about ten minutes — so one satellite revisits a given place only every few days. A geostationary satellite at
+        35 786 km holds still over one spot and sees about a third of the Earth at once, but it is too far away for fine
+        detail. Medium orbits (GPS at about 20 200 km) give global geometry from a couple of dozen spacecraft. Polar
+        orbits let a satellite cross every latitude while the Earth turns beneath it, which is why most Earth-observation
+        satellites are polar and sun-synchronous: same local time, same shadows, comparable pictures. Constellations exist
+        because what people need is <em>revisit time</em>, not one perfect satellite.</p>
+      </div>
+      <div class="how-note">
+        <h4>What is genuinely hard</h4>
+        <p>Calibration drifts and needs re-checking against ground targets. Optical sensors cannot see through cloud, and
+        radar sees through cloud but reads roughness rather than colour. Every pixel needs atmospheric correction and
+        geometric registration before it becomes a number, and that number carries an uncertainty almost nobody quotes.
+        Models (reanalysis, air-quality forecasts) fill the gaps between instruments, and mixing the two without saying
+        which is which is how a "measurement" quietly becomes a guess. And the last mile — sensing to download to server
+        to your screen — costs hours, which is why a "live" layer is usually a model or a mosaic, not a single frame.</p>
+      </div>
+      <div class="how-note">
+        <h4>What this app cannot tell you</h4>
+        <p>This page is not an instrument. It reads public endpoints and computes the arithmetic in front of you; it cannot
+        validate a reading, resolve detail finer than the source, or see through cloud. The sonification is a
+        representation of a field, not an analysis of it. When a value is missing it says so and shows the time it was
+        fetched — treat every number here as "what the source said at that moment", nothing more.</p>
+      </div>
+    </div>
+
+    <div class="guide-row" style="margin-top:12px">
+      <button type="button" class="btn" id="howRead">🔊 Read this section</button>
+      <button type="button" class="btn" id="howStop">⏹ Stop</button>
+    </div>
+  </section>
+
   <div class="info-grid">
     <section class="panel">
       <div class="panel-head"><span class="panel-title">How it works</span></div>
@@ -3827,7 +4080,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.4.2</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.8.0</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -3982,16 +4235,22 @@
         <kbd>L</kbd><span>Switch between the dark and daylight themes</span>
         <kbd>H</kbd><span>Open this help</span>
         <kbd>N</kbd><span>Open the section list (jump to any panel)</span>
-        <kbd>Esc</kbd><span>Close dialogs and menus</span>
+        <kbd>E</kbd><span>Read the section you are on aloud</span>
+        <kbd>W</kbd><span>Say where you are (section number and name)</span>
+        <kbd>Esc</kbd><span>Close dialogs and menus, and stop the voice</span>
       </div>
     </div>
     <div>
       <h3>Accessibility</h3>
       <p>Everything is reachable by keyboard and announced through ARIA live regions: the current scene,
         play state, note and motion are read out as they change. The header offers a daylight theme
-        (following your system preference until you choose otherwise) and a high-contrast mode, and the page
-        honours <em>prefers-reduced-motion</em>. The audio engine starts only after a user gesture, as
-        browsers require.</p>
+        (following your system preference until you choose otherwise), a high-contrast mode and a three-step
+        text size, and the page honours <em>prefers-reduced-motion</em>. The audio engine starts only after a
+        user gesture, as browsers require.</p>
+      <p>The audio guide's third card reads any section aloud from the live page (<kbd>E</kbd>), says where you
+        are (<kbd>W</kbd>), takes typed or spoken commands such as “open 11”, keeps a transcript of everything
+        said, and can save that transcript as a text file. A banner at the top appears when the device goes
+        offline, and every value keeps the time it was fetched.</p>
     </div>
     <div>
       <h3>Privacy</h3>
@@ -4396,6 +4655,7 @@
     tourBtn: $('tourBtn'),
     recordBtn: $('recordBtn'),
     contrastBtn: $('contrastBtn'),
+    textBtn: $('textBtn'),
     helpBtn: $('helpBtn'),
     fsBtn: $('fsBtn'),
     helpDialog: $('helpDialog'),
@@ -6650,6 +6910,64 @@
     }
   }
 
+  /* ---- comfortable text (v5.5.0) -------------------------------------
+     One button, three steps. The scale lives on <html> so every rem in the
+     design follows; it is remembered per device. */
+  const TEXT_KEY = 'msb-text-size';
+  const TEXT_STEPS = ['normal', 'large', 'xlarge'];
+  const TEXT_LABEL = { normal: 'normal', large: 'large', xlarge: 'extra large' };
+
+  function applyTextSize(step, persist) {
+    if (TEXT_STEPS.indexOf(step) < 0) step = 'normal';
+    state.textStep = step;
+    if (step === 'normal') document.documentElement.removeAttribute('data-text');
+    else document.documentElement.setAttribute('data-text', step);
+    if (el.textBtn) {
+      el.textBtn.setAttribute('aria-pressed', String(step !== 'normal'));
+      el.textBtn.setAttribute('aria-label', 'Text size: ' + TEXT_LABEL[step]);
+      el.textBtn.title = 'Text size: ' + TEXT_LABEL[step] + ' — click for '
+        + TEXT_LABEL[TEXT_STEPS[(TEXT_STEPS.indexOf(step) + 1) % TEXT_STEPS.length]];
+    }
+    if (persist) {
+      try { localStorage.setItem(TEXT_KEY, step); } catch (err) { /* private mode */ }
+    }
+    return step;
+  }
+
+  function initTextSize() {
+    let saved = 'normal';
+    try { saved = localStorage.getItem(TEXT_KEY) || 'normal'; } catch (err) { saved = 'normal'; }
+    applyTextSize(saved, false);
+  }
+
+  function cycleTextSize() {
+    const at = TEXT_STEPS.indexOf(state.textStep || 'normal');
+    const next = TEXT_STEPS[(at + 1) % TEXT_STEPS.length];
+    applyTextSize(next, true);
+    announce('Text size: ' + TEXT_LABEL[next] + '.');
+  }
+
+  /* ---- offline banner (v5.5.0) ---------------------------------------
+     navigator.onLine is the only claim we make; whether the relay answered
+     stays with the PUSH/STALE/POLL badges. */
+  function initNetBanner() {
+    const banner = document.getElementById('netBanner');
+    if (!banner) return;
+    const paint = () => {
+      const off = navigator.onLine === false;
+      banner.hidden = !off;
+      return off;
+    };
+    window.addEventListener('offline', () => {
+      if (paint()) announce('You are offline. Live feeds are paused; every value keeps the time it was fetched.');
+    });
+    window.addEventListener('online', () => {
+      paint();
+      announce('Back online. The live panels reconnect when you refresh them, or when the stream returns.');
+    });
+    paint();
+  }
+
   function setMode(mode) {
     if (mode === '3d' && !GL.ok) {
       mode = '2d';
@@ -7248,6 +7566,7 @@
     });
 
     if (el.themeBtn) el.themeBtn.addEventListener('click', toggleTheme);
+    if (el.textBtn) el.textBtn.addEventListener('click', cycleTextSize);
     el.tourBtn.addEventListener('click', () => setTour(!state.tour));
     el.recordBtn.addEventListener('click', toggleRecord);
     el.contrastBtn.addEventListener('click', () => {
@@ -10934,6 +11253,30 @@
     let current = null;          // current utterance
     let onIdle = null;           // called when the queue drains
     let kickTimer = null;        // deferred start after a cancel()
+    let wakeLock = null;         // screen stays on only while it is speaking
+    let watchTimer = null;       // watchdog for an utterance the engine swallowed
+
+    /** Hold the screen awake while speech runs; only that, and only there. */
+    function keepAwake(on) {
+      const api = window.navigator && window.navigator.wakeLock;
+      if (!api || !api.request) return;
+      if (on) {
+        if (wakeLock) return;
+        try {
+          api.request('screen').then((lock) => {
+            wakeLock = lock || null;
+            if (lock && lock.addEventListener) lock.addEventListener('release', () => { wakeLock = null; });
+          }).catch(() => { wakeLock = null; });
+        } catch (err) { wakeLock = null; }
+        return;
+      }
+      const held = wakeLock;
+      wakeLock = null;
+      if (held && held.release) { try { held.release(); } catch (err) { /* already gone */ } }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (speaking || queue.length)) keepAwake(true);
+    });
     let recognition = null;
     let listening = false;
 
@@ -11080,6 +11423,7 @@
       if (!queue.length) {
         speaking = false;
         current = null;
+        keepAwake(false);
         duck(false);
         const done = onIdle;
         onIdle = null;
@@ -11097,12 +11441,12 @@
       /* On Android keep `lang` in charge unless the user picked a voice by hand. */
       if (v && (!isAndroid() || chosen)) u.voice = v;
       let started = false;
-      let watch = null;
-      const clearWatch = () => { if (watch) { clearTimeout(watch); watch = null; } };
+      const clearWatch = () => { if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; } };
       u.onstart = () => {
         started = true;
         clearWatch();
         speaking = true;
+        keepAwake(true);
         duck(true);
         record({ kind: 'start', lang: u.lang, voice: (u.voice && u.voice.name) || 'browser default', text: String(item.text).slice(0, 80) });
       };
@@ -11132,8 +11476,8 @@
       }
       /* Chrome and Safari occasionally swallow an utterance requested in the
          same tick as cancel(). If nothing starts, put it back once and retry. */
-      watch = setTimeout(() => {
-        watch = null;
+      watchTimer = setTimeout(() => {
+        watchTimer = null;
         if (started) return;
         if (!item.retried) {
           item.retried = true;
@@ -11191,6 +11535,9 @@
       stop() {
         queue = [];
         onIdle = null;
+        /* Stop means stop: a pending retry must not speak 1.5 s later. */
+        if (watchTimer) { clearTimeout(watchTimer); watchTimer = null; }
+        keepAwake(false);
         if (kickTimer) { clearTimeout(kickTimer); kickTimer = null; }
         if (supported) { try { synth.cancel(); } catch (err) { /* ignore */ } }
         speaking = false;
@@ -11759,7 +12106,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.4.2',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.8.0',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -12026,7 +12373,7 @@
       {
         id: 'whatsnew',
         keys: [/what.s new|version|changelog|5\.0|v5/i],
-        answer: () => 'Version 5.3.0 adds a section list you can open from the header (or with N) that jumps straight to any panel, a Sectors panel that reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities, and removes the last trace of the old event identity so the build is purely the open-source project. Version 5.2.0 gives every panel one design language: shared surface, elevation and typography tokens, a gradient section badge, unified controls and focus rings, full-width sections 9–12, and light, high-contrast and forced-colours variants of all of it. Version 5.1.0 adds an audio tour with twelve stops, real-time voice chat with a typed fallback, a My Place panel with precise coordinates and the time of every reading, nine lessons, the Signal & Orbit game across four levels, and a privacy step with an explicit agreement. Version 5.0.0 removed the event branding, added this Science & Technology panel with an offline assistant plus optional live model, added a real-time push relay with server-sent events and polling fallback, and deleted every fabricated value (demo events, random sparklines, invented solar wind and air-quality numbers). It also fixed the AQI maths and time-zone indexing, the broken CSV export, keyboard access to the charts, the footer/version drift, and made Record capture video as the docs always claimed. See CHANGELOG.md for the detail.'
+        answer: () => 'Version 5.8.0 adds a live card to section 14 that runs the same formulas over the last real reading and compares our index with the index the source published, and fixes a Sectors crash that could freeze the whole panel. Version 5.7.0 adds section 14, which computes an orbit, the phase of the Moon, a heat index and an air-quality index from published constants and shows the substitution for each. Version 5.6.0 keeps the screen awake while it speaks, adds a share button and fixes Stop, and adds a three-step text size, an offline banner that appears when the device loses its connection, a save button for the reader transcript, and the keyboard help you are reading now. Version 5.4.x made the chosen language the spoken language: voices are resolved per language and never cached empty, Android is left to choose the voice from the language tag, interrupted speech starts on the next tick, a swallowed sentence is retried once, and a speech check reports exactly which voice is in use. Version 5.3.0 added the section list you can open from the header (or with N) and the Sectors panel, which reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities. Version 5.2.0 gave every panel one design language, with light, high-contrast and forced-colours variants. Version 5.1.0 added the twelve-stop audio tour, voice chat with a typed fallback, My Place, nine lessons, the Signal & Orbit game and the privacy step. Version 5.0.0 removed the old event branding, added this panel with an offline assistant plus an optional live model, added the push relay with polling fallback, and deleted every fabricated value. See CHANGELOG.md for the detail.'
       },
       {
         id: 'listen',
@@ -13204,6 +13551,16 @@
     ];
     let busy = false;
     let last = null;   // { at, lat, lon, lines: [] }
+    /* The last real reading, kept as numbers (not text) so section 14 can run the
+       same formulas over what the source actually said — and compare. */
+    const live = { at: null, when: null, lat: null, lon: null, temp: null, rh: null, pm: null, aqi: null, uv: null };
+    window.msbReading = live;
+    function publish() {
+      /* Section 14 redraws from this; a direct call is used first because event
+         delivery is the part that differs between browsers and test harnesses. */
+      if (window.msbHow && typeof window.msbHow.paintLive === 'function') window.msbHow.paintLive();
+      try { document.dispatchEvent(new CustomEvent('msb:reading', { detail: live })); } catch (err) { /* old browsers */ }
+    }
 
     const set = (id, value, at) => {
       const v = document.getElementById(id);
@@ -13295,6 +13652,12 @@
       // energy
       const mj = valueAt(d.shortwave_radiation_sum, 0);
       set('sec_energySolar', mj == null ? 'unavailable' : (mj / 3.6).toFixed(2) + ' kWh/m²', day + ' · ' + tz);
+      const ctemp = c.temperature_2m != null ? Number(c.temperature_2m) : valueAt(j.hourly && j.hourly.temperature_2m, 0);
+      const crh = c.relative_humidity_2m != null ? Number(c.relative_humidity_2m) : valueAt(j.hourly && j.hourly.relative_humidity_2m, 0);
+      live.temp = isNumOrNull(ctemp) && ctemp != null ? ctemp : null;
+      live.rh = isNumOrNull(crh) && crh != null ? crh : null;
+      live.when = c.time ? c.time.slice(11, 16) + ' ' + tz : when;
+      live.at = Date.now();
       const cwind = c.wind_speed_10m != null ? Number(c.wind_speed_10m) : valueAt(j.hourly && j.hourly.wind_speed_10m, 0);
       set('sec_energyWind', cwind == null ? 'unavailable' : Math.round(cwind) + ' km/h', 'now · ' + (c.time ? c.time.slice(11, 16) + ' ' + tz : when));
       const ccloud = c.cloud_cover != null ? Number(c.cloud_cover) : valueAt(j.hourly && j.hourly.cloud_cover, 0);
@@ -13318,12 +13681,12 @@
       set('sec_fireWind', cwind == null ? 'unavailable' : Math.round(cwind) + ' km/h', 'now · ' + (c.time ? c.time.slice(11, 16) + ' ' + tz : when));
 
       // cities and heat
+      const appMax = valueAt(d.apparent_temperature_max, 0);
       const tmaxToday = valueAt(d.temperature_2m_max, 0);
       set('sec_cityMax', tmaxToday == null ? 'unavailable' : tmaxToday.toFixed(1) + ' °C',
         day + ' · ' + tz + (appMax != null ? ' · feels like ' + appMax.toFixed(0) + ' °C' : ''));
       const tminTonight = valueAt(d.temperature_2m_min, 0);
       set('sec_cityMin', tminTonight == null ? 'unavailable' : tminTonight.toFixed(0) + ' °C', (d.time && d.time[1] ? d.time[1] : day) + ' · ' + tz);
-      const appMax = valueAt(d.apparent_temperature_max, 0);
       const hourlyT = (j.hourly && j.hourly.temperature_2m) || [];
       const hourlyTime = (j.hourly && j.hourly.time) || [];
       let hot = null;
@@ -13357,6 +13720,11 @@
       set('sec_airPm', pm == null ? 'unavailable' : pm.toFixed(1) + ' µg/m³', 'Open-Meteo · ' + at);
       const uv = c.uv_index != null ? Number(c.uv_index) : (j.hourly && j.hourly.uv_index ? lastValue(j.hourly.uv_index) : null);
       set('sec_airUv', uv == null ? 'unavailable' : uv.toFixed(1), 'Open-Meteo · ' + at);
+      live.pm = pm;
+      live.aqi = aqi;
+      live.uv = uv;
+      live.at = Date.now();
+      publish();
     }
 
     function paintMarine(j, when) {
@@ -13416,21 +13784,25 @@
       const when = clock(Date.now());
       const results = await Promise.allSettled([getJSON(weatherUrl), getJSON(airUrl), getJSON(marineUrl), getJSON(floodUrl)]);
       const [weather, air, marine, flood] = results;
-
-      if (weather.status === 'fulfilled') paintWeather(weather.value, when);
-      else {
-        ['sec_agriGdd', 'sec_agriSoil', 'sec_agriRain', 'sec_waterRain', 'sec_waterEt0', 'sec_energySolar', 'sec_energyWind',
-          'sec_energyCloud', 'sec_fireDry', 'sec_fireRh', 'sec_fireWind', 'sec_cityMax', 'sec_cityMin', 'sec_cityHot']
-          .forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
+      try {
+        if (weather.status === 'fulfilled') paintWeather(weather.value, when);
+        else {
+          ['sec_agriGdd', 'sec_agriSoil', 'sec_agriRain', 'sec_waterRain', 'sec_waterEt0', 'sec_energySolar', 'sec_energyWind',
+            'sec_energyCloud', 'sec_fireDry', 'sec_fireRh', 'sec_fireWind', 'sec_cityMax', 'sec_cityMin', 'sec_cityHot']
+            .forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
+        }
+        if (air.status === 'fulfilled') paintAir(air.value, when);
+        else ['sec_airAqi', 'sec_airPm', 'sec_airUv'].forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
+        if (marine.status === 'fulfilled') paintMarine(marine.value, when);
+        else ['sec_coastWave', 'sec_coastSst', 'sec_coastSwell'].forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
+        if (flood.status === 'fulfilled') paintFlood(flood.value, when);
+        else set('sec_waterRiver', 'unavailable', 'Open-Meteo did not answer');
+      } catch (err) {
+        /* One malformed card must not freeze the whole panel. */
+        status('One of the seven cards could not be drawn (' + (err && err.message ? err.message : 'unknown error') + '). The rest were updated; press Read all seven again to retry.', 'alert');
+      } finally {
+        busy = false;
       }
-      if (air.status === 'fulfilled') paintAir(air.value, when);
-      else ['sec_airAqi', 'sec_airPm', 'sec_airUv'].forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
-      if (marine.status === 'fulfilled') paintMarine(marine.value, when);
-      else ['sec_coastWave', 'sec_coastSst', 'sec_coastSwell'].forEach((id) => set(id, 'unavailable', 'Open-Meteo did not answer'));
-      if (flood.status === 'fulfilled') paintFlood(flood.value, when);
-      else set('sec_waterRiver', 'unavailable', 'Open-Meteo did not answer');
-
-      busy = false;
       const okCount = results.filter((r) => r.status === 'fulfilled').length;
       if (el.meta) el.meta.textContent = 'Fix ' + fix.lat.toFixed(4) + '°, ' + fix.lon.toFixed(4) + '° · read ' + clock(Date.now());
       if (okCount) {
@@ -13440,6 +13812,9 @@
       } else {
         status('None of the four Open-Meteo services answered. Every card says unavailable rather than showing a guess — check the connection, or accept the privacy terms if you have not.', 'alert');
       }
+      live.lat = fix.lat;
+      live.lon = fix.lon;
+      publish();
       last = { at: Date.now(), lat: fix.lat, lon: fix.lon };
       return last;
     }
@@ -13488,7 +13863,7 @@
     /* A new fix in section 10 fills this panel without another button press. */
     document.addEventListener('msb:place', () => { refresh().catch(() => {}); });
 
-    return { refresh, summary, speak, coords };
+    return { refresh, summary, speak, coords, live };
   })();
   window.msbSectors = Sectors;
 
@@ -13600,7 +13975,7 @@
      snapshot — so a refresh that landed a second ago is what you hear. */
   const Reader = (() => {
     const outEl = document.getElementById('readerOut');
-    const BLOCKS = 'h2,h3,h4,h5,h6,p,li,dt,dd,th,td,figcaption,.sector-row,.chip,.panel-meta,.guide-status,.guide-script';
+    const BLOCKS = 'h2,h3,h4,h5,h6,p,li,dt,dd,th,td,figcaption,.sector-row,.how-row,.chip,.panel-meta,.guide-status,.guide-script';
     const SKIP = 'script,style,noscript,template,canvas,svg,button,input,select,textarea,[hidden],[aria-hidden="true"],.sr-only';
     let lastText = '';
     let pinned = null;   // the section a nav jump landed on, so "read this" follows you
@@ -13612,7 +13987,7 @@
       if (outEl) outEl.textContent = lastText;
     }
 
-    /* The reader follows the same 13 destinations as the drawer, so "open 11"
+    /* The reader follows the same 14 destinations as the drawer, so "open 11"
        and "where am I" agree with the numbering people see and hear. */
     function entries() {
       const out = [];
@@ -13669,6 +14044,26 @@
       return entry && entry.link ? entry.link.textContent.replace(/\s+/g, ' ').trim() : '';
     }
 
+    /* A label/value row has no whitespace between its spans, so textContent alone
+       reads "Soil moisture 0-7 cm0.21". Build the sentence instead. */
+    function blockText(node) {
+      const isRow = node.classList && (node.classList.contains('sector-row') || node.classList.contains('how-row'));
+      if (isRow) {
+        const k = node.querySelector('.k');
+        const v = node.querySelector('.v');
+        const t = node.querySelector('.t');
+        const bits = [];
+        if (k) bits.push(k.textContent.trim() + ':');
+        if (v) bits.push(v.textContent.trim());
+        if (t) {
+          const when = t.textContent.trim();
+          if (when && !/^not read yet$/i.test(when)) bits.push('(' + when + ')');
+        }
+        return bits.join(' ').replace(/\s+/g, ' ').trim();
+      }
+      return node.textContent.replace(/\s+/g, ' ').trim();
+    }
+
     function bodyOf(section) {
       if (!section) return '';
       const parts = [];
@@ -13676,7 +14071,7 @@
       for (const node of candidates) {
         if (node.closest(SKIP)) continue;
         if (node.parentElement && node.parentElement.closest(BLOCKS)) continue;
-        const text = node.textContent.replace(/\s+/g, ' ').trim();
+        const text = blockText(node);
         if (!text || text.length < 2) continue;
         if (parts[parts.length - 1] === text) continue;
         parts.push(text);
@@ -13756,6 +14151,66 @@
       return lines;
     }
 
+    /** Hand the visitor the transcript as a file, so what was heard can be kept. */
+    function save() {
+      const stamp = new Date();
+      const version = (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '';
+      const text = (lastText || 'Nothing read yet.')
+        + '\n\n— MSB Earth View ' + version + ' · ' + stamp.toISOString()
+        + '\nLanguage: ' + ((state && state.lang) || 'en')
+        + '\nEvery line above was on screen when it was read; nothing here was invented.\n';
+      try {
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'msb-transcript-' + stamp.toISOString().slice(0, 10) + '.txt';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(url); } catch (err) { /* ignore */ } }, 1500);
+      } catch (err) {
+        /* No Blob/download support: the transcript is still on screen. */
+      }
+      write(text);
+      return text;
+    }
+
+    /** Hand this section to another app — only when the visitor asks. */
+    function share() {
+      const section = currentSection();
+      const title = titleOf(section) || (dict().navTitle || 'MSB Earth View');
+      const body = (lastText || '').replace(/\s+/g, ' ').trim();
+      const text = title + ' — ' + body.slice(0, 900) + (body.length > 900 ? '…' : '');
+      /* A deep link to this very section, so the other side lands in the right place. */
+      let anchor = '';
+      ((window.msbNav && window.msbNav.links) || []).forEach((a) => {
+        if (anchor) return;
+        const target = a.getAttribute('data-target');
+        const el = target && document.getElementById(target);
+        if (el && section && (el === section || section.contains(el))) anchor = target;
+      });
+      const url = location.href.split('#')[0] + (anchor ? '#' + anchor : '');
+      const nav = window.navigator || {};
+      if (nav.share) {
+        try {
+          const pending = nav.share({ title: 'MSB Earth View · ' + title, text: text, url: url });
+          if (pending && pending.catch) pending.catch(() => { /* the visitor dismissed the sheet */ });
+          write(text + '\n' + url);
+          return { via: 'share', text: text, url: url };
+        } catch (err) { /* fall through to the clipboard */ }
+      }
+      if (nav.clipboard && nav.clipboard.writeText) {
+        nav.clipboard.writeText(text + '\n' + url)
+          .then(() => write(text + '\n' + url + '\n(copied to the clipboard — this browser has no share sheet)'))
+          .catch(() => write(text + '\n' + url));
+        return { via: 'clipboard', text: text, url: url };
+      }
+      write(text + '\n' + url + '\n(select and copy the line above — this browser has neither share nor clipboard access)');
+      return { via: 'text', text: text, url: url };
+    }
+
     /** Prove which language is actually being spoken, in that language. */
     function speakSample() {
       const d = dict();
@@ -13791,6 +14246,10 @@
     if (btnCheck) btnCheck.addEventListener('click', speakCheck);
     const btnSample = document.getElementById('voiceSampleBtn');
     if (btnSample) btnSample.addEventListener('click', speakSample);
+    const btnSave = document.getElementById('readSaveBtn');
+    if (btnSave) btnSave.addEventListener('click', save);
+    const btnShare = document.getElementById('readShareBtn');
+    if (btnShare) btnShare.addEventListener('click', share);
 
     /* Shortcuts avoid the ones the sonification stage already owns
        (space, 1-4, v, r, d, s, t, o, f, l, h). E = explain, W = where. */
@@ -13809,7 +14268,7 @@
       return pinned;
     }
 
-    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, sample: speakSample, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
+    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, sample: speakSample, save, share, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
   })();
   window.msbReader = Reader;
 
@@ -13932,6 +14391,316 @@
   })();
   window.msbCommands = Commands;
 
+  // ---------------------------------------------------------------- §14 orbits, sunlight, arithmetic
+  /* Every number this module prints is computed here from published constants
+     and the clock. It fetches nothing. Where a formula is an approximation the
+     detail block says so, in the same place as the result. */
+  const How = (() => {
+    const $ = (id) => document.getElementById(id);
+    const R_EARTH = 6371.0;           // km, volumetric mean radius (IUGG)
+    const MU = 398600.4418;           // km^3 / s^2, Earth's standard gravitational parameter
+    const DEG = Math.PI / 180;
+    const SYNODIC = 29.530588853;     // days, mean synodic month
+    const NEW_MOON_2000 = Date.UTC(2000, 0, 6, 18, 14);  // a known new moon
+
+    const fmtNum = (v, dp) => Number(v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const say = (text) => { const e = $('srStatus'); if (e) e.textContent = text; };
+
+    /** Kepler's third law for a circular orbit — and its limits. */
+    function orbit(h) {
+      const a = R_EARTH + h;
+      const period = 2 * Math.PI * Math.sqrt(Math.pow(a, 3) / MU);   // seconds
+      const speed = Math.sqrt(MU / a);                                // km/s
+      const revs = 86400 / period;
+      const horizon = R_EARTH * Math.acos(R_EARTH / a);               // km along the surface
+      let band = 'low Earth orbit';
+      if (h >= 35000) band = 'geostationary belt';
+      else if (h >= 2000) band = 'medium Earth orbit';
+      let known = 'Earth observation and imaging (Sentinel-2 ≈ 786 km, Landsat ≈ 705 km)';
+      if (h < 450) known = 'crewed and cargo flights (the ISS ≈ 400–420 km)';
+      else if (h >= 450 && h < 1200) known = 'imaging swarms and broadband constellations (Starlink ≈ 550 km)';
+      else if (h >= 1200 && h < 2000) known = 'almost empty: the inner Van Allen belt makes this band hostile to electronics';
+      else if (h >= 19000 && h < 21000) known = 'navigation constellations (GPS ≈ 20 200 km, Galileo ≈ 23 200 km)';
+      else if (h >= 21000 && h < 35000) known = 'some navigation and communications; radiation and 12-hour orbits';
+      else if (h >= 35000) known = 'weather and communications satellites that hold one spot';
+      return {
+        h, a, period, speed, revs, horizon, band, known,
+        work: 'a = R + h = ' + fmtNum(R_EARTH, 0) + ' + ' + fmtNum(h, 0) + ' = ' + fmtNum(a, 0) + ' km\n'
+          + 'T = 2π √(a³ / μ) = 2π √(' + fmtNum(Math.pow(a, 3) / 1e12, 3) + '×10¹² / ' + MU + ')'
+          + ' = ' + fmtNum(period / 60, 1) + ' min\n'
+          + 'v = √(μ / a) = ' + fmtNum(speed, 2) + ' km/s\n'
+          + 'laps per day = 86 400 / T = ' + fmtNum(revs, 2) + '\n'
+          + 'ground radius = R · arccos(R / a) = ' + fmtNum(horizon, 0) + ' km\n'
+          + 'Circular orbit, point mass, no drag, no J2, no Sun or Moon.'
+      };
+    }
+
+    /** Moon phase from the mean synodic month, plus the next new and full moons. */
+    function moon(at) {
+      const d = at || new Date();
+      const days = (d.getTime() - NEW_MOON_2000) / 86400000;
+      let phase = (days / SYNODIC) % 1;
+      if (phase < 0) phase += 1;
+      const illum = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+      const names = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous',
+        'full', 'waning gibbous', 'last quarter', 'waning crescent'];
+      const until = (target) => {
+        const delta = ((target - phase) % 1 + 1) % 1;
+        return delta * SYNODIC;
+      };
+      const nextNew = until(0);
+      const nextFull = until(0.5);
+      return {
+        phase, illum,
+        name: names[Math.round(phase * 8) % 8],
+        age: phase * SYNODIC,
+        nextNew, nextFull,
+        nextNewDate: new Date(d.getTime() + nextNew * 86400000),
+        nextFullDate: new Date(d.getTime() + nextFull * 86400000)
+      };
+    }
+
+    /** NWS heat index (Rothfusz regression + the two official adjustments). */
+    function heatIndex(tC, rh) {
+      const T = tC * 9 / 5 + 32;
+      const simple = 0.5 * (T + 61 + (T - 68) * 1.2 + rh * 0.094);
+      let hi = simple;
+      let adjusted = 'none';
+      if (simple >= 80) {
+        hi = -42.379 + 2.04901523 * T + 10.14333127 * rh - 0.22475541 * T * rh
+          - 0.00683783 * T * T - 0.05481717 * rh * rh + 0.00122874 * T * T * rh
+          + 0.00085282 * T * rh * rh - 0.00000199 * T * T * rh * rh;
+        if (rh < 13 && T >= 80 && T <= 112) {
+          hi -= ((13 - rh) / 4) * Math.sqrt((17 - Math.abs(T - 95)) / 17);
+          adjusted = 'dry-air correction applied';
+        } else if (rh > 85 && T >= 80 && T <= 87) {
+          hi += ((rh - 85) / 10) * ((87 - T) / 5);
+          adjusted = 'very humid correction applied';
+        }
+      }
+      return { c: (hi - 32) * 5 / 9, f: hi, simple, usedSimple: simple < 80, adjusted };
+    }
+
+    const HI_BANDS = [
+      [27, 'comfortable'], [32, 'caution'], [41, 'extreme caution'], [54, 'danger'], [Infinity, 'extreme danger']
+    ];
+
+    /** US EPA AQI from a PM2.5 concentration, with the breakpoints shown. */
+    const PM_BREAKS = [
+      [0, 12.0, 0, 50, 'good'], [12.1, 35.4, 51, 100, 'moderate'],
+      [35.5, 55.4, 101, 150, 'unhealthy for sensitive groups'], [55.5, 150.4, 151, 200, 'unhealthy'],
+      [150.5, 250.4, 201, 300, 'very unhealthy'], [250.5, 500.4, 301, 500, 'hazardous']
+    ];
+
+    function aqiFromPm(pm) {
+      const value = Math.max(0, Number(pm) || 0);
+      for (let i = 0; i < PM_BREAKS.length; i += 1) {
+        const row = PM_BREAKS[i];
+        if (value <= row[1]) {
+          const aqi = Math.round(((row[3] - row[2]) / (row[1] - row[0])) * (value - row[0]) + row[2]);
+          return { aqi, band: row[4], cLo: row[0], cHi: row[1], iLo: row[2], iHi: row[3] };
+        }
+      }
+      return { aqi: 500, band: 'hazardous', cLo: 250.5, cHi: 500.4, iLo: 301, iHi: 500 };
+    }
+
+    /* ---- rendering ---- */
+
+    function paintOrbit() {
+      const input = $('orbitAlt');
+      if (!input) return;
+      const h = Number(input.value);
+      const o = orbit(h);
+      const out = $('orbitAltOut');
+      if (out) out.textContent = fmtNum(h, 0) + ' km';
+      const per = o.period < 7200
+        ? fmtNum(o.period / 60, 1) + ' min'
+        : fmtNum(Math.floor(o.period / 3600), 0) + ' h ' + fmtNum((o.period % 3600) / 60, 0) + ' min';
+      const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+      set('orbitBand', o.band);
+      set('orbitPeriod', per);
+      set('orbitSpeed', fmtNum(o.speed, 2) + ' km/s');
+      set('orbitRevs', fmtNum(o.revs, 2) + ' per day');
+      set('orbitHorizon', fmtNum(o.horizon, 0) + ' km');
+      set('orbitKnown', o.known);
+      set('orbitWork', o.work);
+      return o;
+    }
+
+    function paintMoon() {
+      const m = moon(new Date());
+      const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+      const dd = (date) => date.toISOString().slice(0, 10);
+      set('howMoonPhase', m.name);
+      set('howMoonIllum', fmtNum(m.illum * 100, 0) + ' %');
+      set('howMoonAge', fmtNum(m.age, 1) + ' of ' + fmtNum(SYNODIC, 1) + ' days');
+      set('howMoonNextNew', dd(m.nextNewDate) + ' · in ' + fmtNum(m.nextNew, 1) + ' d');
+      set('howMoonNextFull', dd(m.nextFullDate) + ' · in ' + fmtNum(m.nextFull, 1) + ' d');
+      const note = $('moonNote');
+      if (note) {
+        note.textContent = 'Computed from the mean 29.5306-day synodic month counted from a known new moon'
+          + ' (2000-01-06 18:14 UTC). Real phases drift by up to about half a day from the mean, because the'
+          + ' Moon\'s orbit is elliptical and the Sun pulls on it — so these dates are good to name the phase,'
+          + ' not to plan an eclipse. The Sun\'s own position, elevation and day length are computed in section 8.';
+      }
+      return m;
+    }
+
+    function paintMath() {
+      const tEl = $('mathTemp');
+      const rhEl = $('mathRh');
+      const pmEl = $('mathPm');
+      if (!tEl || !rhEl || !pmEl) return;
+      const t = Number(tEl.value);
+      const rh = Number(rhEl.value);
+      const pm = Number(pmEl.value);
+      const hi = heatIndex(t, rh);
+      const band = HI_BANDS.find((row) => hi.c < row[0])[1];
+      const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+      if ($('mathTempOut')) $('mathTempOut').textContent = t + ' °C';
+      if ($('mathRhOut')) $('mathRhOut').textContent = rh + ' %';
+      if ($('mathPmOut')) $('mathPmOut').textContent = pm + ' µg/m³';
+      set('mathHi', fmtNum(hi.c, 1) + ' °C');
+      set('mathHiBand', band);
+      set('mathHiWork',
+        'T = ' + t + ' °C = ' + fmtNum(t * 9 / 5 + 32, 1) + ' °F,  RH = ' + rh + ' %\n'
+        + (hi.usedSimple
+          ? 'below 80 °F the NWS uses the simple form:\nHI = 0.5 · (T + 61 + (T − 68) · 1.2 + RH · 0.094)'
+          : 'HI = −42.379 + 2.04901523·T + 10.14333127·RH − 0.22475541·T·RH\n'
+            + '     − 0.00683783·T² − 0.05481717·RH² + 0.00122874·T²·RH\n'
+            + '     + 0.00085282·T·RH² − 0.00000199·T²·RH²')
+        + '\n= ' + fmtNum(hi.f, 1) + ' °F = ' + fmtNum(hi.c, 1) + ' °C'
+        + (hi.adjusted !== 'none' ? '\n(' + hi.adjusted + ')' : '')
+        + '\nValid for shade and light wind. In sun or still air it reads low; it is not a wet-bulb temperature.');
+
+      const a = aqiFromPm(pm);
+      set('mathAqi', String(a.aqi));
+      set('mathAqiBand', a.band);
+      set('mathAqiWork',
+        'PM2.5 ' + pm + ' µg/m³ falls in the breakpoint ' + a.cLo + '–' + a.cHi + ' → AQI ' + a.iLo + '–' + a.iHi + '\n'
+        + 'AQI = (' + a.iHi + ' − ' + a.iLo + ') / (' + a.cHi + ' − ' + a.cLo + ') · (PM − ' + a.cLo + ') + ' + a.iLo
+        + '\n    = ' + fmtNum((a.iHi - a.iLo) / (a.cHi - a.cLo), 3) + ' · (' + pm + ' − ' + a.cLo + ') + ' + a.iLo
+        + ' = ' + a.aqi + '\n'
+        + 'This is the US EPA scale, by definition a piecewise linear index. WHO guideline values and the Indian'
+        + ' CPCB index use different breakpoints, so the same air can carry a different number.');
+      return { hi, aqi: a };
+    }
+
+    /** The last real reading, run through the same two formulas — and compared. */
+    function paintLive() {
+      const live = window.msbReading || null;
+      const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+      const note = $('howLiveNote');
+      if (!live || !live.at) {
+        ['howLiveTemp', 'howLiveRh', 'howLiveHi', 'howLivePm', 'howLiveAqiSrc', 'howLiveAqiOurs'].forEach((id) => set(id, '—'));
+        set('howLiveAt', 'none yet');
+        if (note) note.textContent = 'No reading yet. Open section 11 and press “Read all seven” — then this card fills in'
+          + ' with whatever the source actually sent, and stays empty if it sent nothing.';
+        return null;
+      }
+      const when = new Date(live.at);
+      const ageH = (Date.now() - live.at) / 3600000;
+      set('howLiveAt', live.when ? live.when + ' · read ' + when.toISOString().slice(11, 16) + ' UTC' : when.toISOString().slice(11, 16) + ' UTC');
+      const hasTH = live.temp != null && live.rh != null;
+      const hi = hasTH ? heatIndex(live.temp, live.rh) : null;
+      set('howLiveTemp', live.temp == null ? 'unavailable' : fmtNum(live.temp, 1) + ' °C');
+      set('howLiveRh', live.rh == null ? 'unavailable' : fmtNum(live.rh, 0) + ' %');
+      set('howLiveHi', hi ? fmtNum(hi.c, 1) + ' °C · ' + (HI_BANDS.find((row) => hi.c < row[0]) || [0, '—'])[1] : 'unavailable');
+      const ours = live.pm == null ? null : aqiFromPm(live.pm);
+      set('howLivePm', live.pm == null ? 'unavailable' : fmtNum(live.pm, 1) + ' µg/m³');
+      set('howLiveAqiSrc', live.aqi == null ? 'unavailable' : String(Math.round(live.aqi)));
+      set('howLiveAqiOurs', ours ? String(ours.aqi) : 'unavailable');
+
+      if (note) {
+        const bits = [];
+        if (ours && live.aqi != null) {
+          const gap = Math.abs(ours.aqi - Math.round(live.aqi));
+          bits.push(gap === 0
+            ? 'Our AQI from their PM2.5 lands on the same number the source published — the formula and the breakpoints agree.'
+            : 'We get ' + ours.aqi + ' from their ' + fmtNum(live.pm, 1) + ' µg/m³ where the source publishes '
+              + Math.round(live.aqi) + ' — ' + gap + ' points apart. That gap is not an error to hide: an index is only'
+              + ' as comparable as its averaging window and its breakpoints, which is why both are printed.');
+        }
+        if (hi && live.temp != null && live.rh != null) {
+          bits.push('The heat index is computed from their temperature and humidity, not fetched — so you can check it by hand.');
+        }
+        bits.push(ageH > 6
+          ? 'This reading is ' + fmtNum(ageH, 1) + ' hours old; press “Read all seven” in section 11 for a fresh one.'
+          : 'Read ' + fmtNum(ageH * 60, 0) + ' minutes ago.');
+        note.textContent = bits.join(' ');
+      }
+      return { hi, ours, live };
+    }
+
+    function refresh() {
+      const o = paintOrbit();
+      const m = paintMoon();
+      const math = paintMath();
+      const live = paintLive();
+      return { orbit: o, moon: m, math: math, live: live };
+    }
+
+    const orbitEl = $('orbitAlt');
+    if (orbitEl) orbitEl.addEventListener('input', paintOrbit);
+    const tEl = $('mathTemp');
+    const rhEl = $('mathRh');
+    const pmEl = $('mathPm');
+    if (tEl) tEl.addEventListener('input', paintMath);
+    if (rhEl) rhEl.addEventListener('input', paintMath);
+    if (pmEl) pmEl.addEventListener('input', paintMath);
+    const recompute = $('skyRecompute');
+    if (recompute) recompute.addEventListener('click', () => {
+      paintMoon();
+      say('Moon phase and dates recomputed from the clock.');
+    });
+    const readBtn = $('howRead');
+    if (readBtn) readBtn.addEventListener('click', () => {
+      if (!window.msbReader) return;
+      window.msbReader.pin($('howPanel'));
+      window.msbReader.read();
+    });
+    const useBtn = $('howLiveUse');
+    if (useBtn) useBtn.addEventListener('click', () => {
+      const live = window.msbReading;
+      if (!live || !live.at) { say('There is no live reading yet, so there is nothing to copy.'); return; }
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, Math.round(v)));
+      let moved = 0;
+      if (live.temp != null && $('mathTemp')) { $('mathTemp').value = String(clamp(live.temp, 18, 45)); moved += 1; }
+      if (live.rh != null && $('mathRh')) { $('mathRh').value = String(clamp(live.rh, 10, 100)); moved += 1; }
+      if (live.pm != null && $('mathPm')) { $('mathPm').value = String(clamp(live.pm, 0, 300)); moved += 1; }
+      paintMath();
+      say(moved ? 'Copied ' + moved + ' live values into the sliders above.'
+        : 'The reading has no temperature, humidity or PM2.5 to copy.');
+    });
+    const fetchBtn = $('howLiveFetch');
+    if (fetchBtn) fetchBtn.addEventListener('click', () => {
+      if (!window.msbSectors || !window.msbSectors.refresh) { say('The sector reader is not available on this page.'); return; }
+      const fix = window.msbSectors.coords ? window.msbSectors.coords() : null;
+      if (!fix) {
+        say('No position yet. Open section 10 and press Locate me, or type coordinates, and this button will read the air for that place.');
+        return;
+      }
+      say('Reading temperature, humidity and PM2.5 for ' + fix.lat.toFixed(3) + '°, ' + fix.lon.toFixed(3) + '°.');
+      Promise.resolve(window.msbSectors.refresh()).then(() => {
+        const live = window.msbReading;
+        if (!live || !live.at) say('The reading did not arrive. Section 11 says why; this card stays empty rather than guessing.');
+      }).catch(() => say('The reading failed. Section 11 says why; this card stays empty rather than guessing.'));
+    });
+    document.addEventListener('msb:reading', paintLive);
+
+    const stopBtn = $('howStop');
+    if (stopBtn) stopBtn.addEventListener('click', () => {
+      if (window.msbVoice) window.msbVoice.stop();
+      if (window.msbReader) window.msbReader.stop();
+    });
+
+    refresh();
+    const tick = setInterval(paintMoon, 60000);
+
+    return { orbit, moon, heatIndex, aqi: aqiFromPm, refresh, paintMoon, paintMath, paintOrbit, paintLive };
+  })();
+  window.msbHow = How;
+
   // ---------------------------------------------------------------- boot
   function init() {
     buildStaticAssets();
@@ -13972,6 +14741,8 @@
     el.orbitToggle.checked = state.orbit;
 
     initTheme();
+    initTextSize();
+    initNetBanner();
     bindUI();
 
     /* Make every "click to hear" canvas reachable and operable from the keyboard. */
@@ -14024,7 +14795,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.4.2',
+    version: '5.8.0',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),

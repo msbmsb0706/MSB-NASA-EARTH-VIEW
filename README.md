@@ -6,7 +6,7 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.4.2** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.8.0** · works in a normal browser · no account, no installation, no tracking.
 
 One build, one identity: an **open-source Earth science project** by MSB Creative Studios. There is no event
 badge, no second variant and no runtime brand switch to explain — `index.html` is the whole app.
@@ -115,9 +115,9 @@ of the stage and the sound), a **🌐 LANG** menu with 20 languages, light/dark 
 fullscreen. Inside the Command Center there is a second **🌐 LIVE 20-LANG** pill bar — both controls are synced
 two-way.
 
-**☰ Sections** (or the <kbd>N</kbd> key) opens a drawer listing all thirteen destinations — Command Center, audio
+**☰ Sections** (or the <kbd>N</kbd> key) opens a drawer listing all fourteen destinations — Command Center, audio
 guide, stage, jukebox, Live Earth, Scientific Lab, space weather, Science & Technology, My Place, Sectors, Learn,
-Signal & Orbit and the privacy terms. It is plain anchors, so it works with JavaScript off, it highlights the
+Signal & Orbit, How it works (the orbit and maths lab), and the privacy terms. It is plain anchors, so it works with JavaScript off, it highlights the
 section you are currently reading, closes on <kbd>Esc</kbd> or a click, and returns focus to the button that opened
 it. The page itself never has to be scrolled to find a panel again.
 
@@ -274,6 +274,43 @@ crop model, a turbine curve and a fire-behaviour model are not in this page, so 
 inputs" and stops there. Where a service does not answer, the affected cards read **unavailable** with the
 reason, never a plausible number. Inland coordinates get "no marine grid at this coordinate" instead of a zero.
 
+## Section 14 — the arithmetic, in front of you
+
+Section 14 exists for the question the other panels cannot answer on their own: *where did this number come from,
+and how much should I trust it?* Everything there is computed in the page from published constants and the clock —
+no fetch, no model, no lookup. Change a slider and the substitution changes with it.
+
+| Live control | What it computes | Constants used |
+| --- | --- | --- |
+| Orbit altitude, 200–36 000 km | period, speed, laps per day, ground radius, and which real satellites fly at that height | Earth radius 6371.0 km, μ = 398 600.4418 km³/s² |
+| Moon card | phase, % lit, age, next new and full moon | synodic month 29.530588853 d, known new moon 2000-01-06 18:14 UTC |
+| Air temperature + humidity | NWS heat index, including the dry-air and very-humid corrections | Rothfusz regression |
+| PM2.5 | US EPA air-quality index, showing which breakpoint was used | EPA breakpoints, 0–500.4 µg/m³ |
+
+Every control prints its own working, not just its answer — `T = 2π √(a³/μ) = 2π √(…×10¹² / 398600.44) = 92.4 min`,
+`AQI = (100 − 51)/(35.4 − 12.1) · (35 − 12.1) + 51 = 99` — and states its limits underneath: circular orbit, point
+mass, no drag, no J2; mean synodic month, good to name a phase but not to plan an eclipse; heat index for shade and
+light wind; the EPA scale rather than WHO or CPCB. The test suite pins the sanity values: 400 km → 92.4 min at
+7.67 km/s (15.5 laps a day), 35 786 km → 23.93 h (one lap a day), PM2.5 35 → AQI 99, 32 °C at 70 % humidity → the
+low forties, full moon on 2026-01-03.
+
+Card 4 turns the section around: instead of arithmetic on numbers you type, it takes the **last real reading** this
+page received (Open-Meteo's temperature, humidity and PM2.5 for the coordinate in section 10) and runs the same two
+formulas over it, printing our heat index and our AQI next to the source's own index — plus how far apart they are and
+why an index is only as comparable as its averaging window. **📡 Read the air here, now** fetches a fresh reading
+without leaving the section; **⬅ Put these numbers in the sliders** copies the live
+values into the sliders above so the arithmetic can be checked by hand. Until a real reading arrives the card stays
+empty and says so; it never shows a sample. The reading also survives as `window.msbReading` (numbers, time,
+coordinate) so nothing is fetched twice.
+
+Three notes answer the *why*: **why this many satellites** (altitude trades detail against coverage against revisit
+time — LEO sees fine detail but passes in ten minutes, geostationary holds a third of the planet in view at coarse
+detail, polar and sun-synchronous orbits give the same local time and the same shadows, and constellations exist
+because what people need is revisit time, not one perfect satellite); **what is genuinely hard** (calibration drift,
+cloud versus radar roughness, atmospheric and geometric correction, uncertainty nobody quotes, models filling the
+gaps between instruments, and hours of latency); and **what this app cannot tell you** (it is not an instrument — it
+repeats what a source said at a stated time, and the sonification is a representation, not an analysis).
+
 ## One theme, everywhere
 
 The app is one design language, not a stack of panels that happened to land in the same file. A final CSS layer
@@ -324,7 +361,13 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
   the chosen language, the exact voice that will be used, which rule is in force (on Android the *language*
   chooses the voice; elsewhere the app pins a matching one), and the result of the last attempt.
 - **🔉 Hear this language** speaks three translated interface sentences in the chosen language and prints the tag
-  and voice used — the quickest way to tell "the language is wrong" from "the following content is English". If a browser
+  and voice used — the quickest way to tell "the language is wrong" from "the following content is English".
+- **⬇ Save transcript** writes everything the reader has said — plus the version, language and a timestamp — to a
+  dated `.txt` file, so what was heard can be kept or handed on.
+- **↗ Share this section** hands the title, the transcript and a `#section` deep link to your phone's share sheet
+  (or the clipboard), but only when you press it. Nothing is ever shared on its own.
+- **The screen stays awake while it speaks** and is released the moment it stops — Android otherwise sleeps and
+  cuts long readings short. If a browser
   accepts a sentence and never starts it (some embedded frames, muted outputs), the app retries once and then
   says so in the transcript rather than leaving you in silence.
 - The document `lang` attribute follows the interface language, so a screen reader pronounces Tamil as Tamil.
@@ -332,11 +375,15 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
   focus it and press Enter or Space.
 - Screen-reader announcements describe the scene, the sound and the first load of each live feed. The event
   stream itself is not a live region, so a refresh does not read fourteen cards aloud.
-- There is a daylight theme, a high-contrast mode, reduced-motion support and large touch targets.
+- There is a daylight theme, a high-contrast mode, three text sizes (the **A** button in the header, remembered
+  per device), reduced-motion support and large touch targets. For anything larger than 125%, use your browser's
+  own zoom — it scales the whole page, not just the text.
+- **When the device goes offline a banner says so** and every value keeps the timestamp it was fetched with. The
+  banner only claims what the device knows; whether the relay answered is the PUSH / STALE / POLL badge's job.
 
 - **Read the screen — every section, spoken on demand (section 0, third card).** *Read this section aloud* reads
   the section you are on, straight from the live DOM, so a value that refreshed a second ago is the value you
-  hear. *Where am I?* reports the position by the number the app shows (*11 / 13 — 11 · Sectors*). Every word
+  hear. *Where am I?* reports the position by the number the app shows (*11 / 14 — 11 · Sectors*). Every word
   spoken is also written into the card's transcript, so the accessibility contract holds both ways. The same
   works from the keyboard: <kbd>E</kbd> read, <kbd>W</kbd> where, <kbd>Esc</kbd> stop, <kbd>N</kbd> the list.
 - **Spoken and typed commands reach every section.** Say or type *read this*, *where am I*, *next*, *back*,
@@ -392,7 +439,7 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ## For developers
 
-The app is one self-contained file, `index.html` (about 809 kB), with **no build step and no dependencies for
+The app is one self-contained file, `index.html` (about 853 kB), with **no build step and no dependencies for
 the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
 
 | File | What it is |
