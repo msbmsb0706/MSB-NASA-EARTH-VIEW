@@ -2,6 +2,31 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.4.1] — 2026-12-05
+
+### Fixed — the v5.4.0 speech work could be silent in a real browser
+- **An empty voice list was cached.** Chrome hands out `getVoices()` empty until `voiceschanged` fires; `pickVoice`
+  cached that miss for the session, so every later sentence used the fallback voice — "it still speaks English".
+  Misses are no longer cached, `voiceschanged` clears the cache and retries anything waiting, and `setLang()`
+  says *"the browser has not listed its voices yet"* instead of claiming no voice is installed.
+- **`cancel()` and `speak()` in the same task is dropped** by Chrome and Safari, which is exactly what the reader
+  and the language confirmation did. Interrupted speech now starts on the next tick (`kick()`).
+- **A swallowed first utterance is retried once** (1.5 s watchdog, `retry` in the log), and `synth.resume()` is
+  called before every sentence for engines that start paused.
+- **If it still never starts, the app says so** — `stalled` in the log, an error line in the guide's status and
+  a plain sentence in the transcript, instead of silence.
+
+### Added
+- **🩺 Speech check** in the reader card: engine present, voices installed, the interface language tag, the voice
+  that will actually be used, the selection mode, what is speaking/queued, and the result of the last attempt.
+  Spoken as well as written, so a blind visitor can hear the diagnosis.
+- `msbVoice.diagnose()` and `window.msbSpeechLog` (last 20 attempts: start / end / error / retry / stalled).
+
+### Tests
+- Three regressions in `tools/dom-test.mjs`: no voice is invented before the list arrives; a late voice list is
+  used (the cached-miss bug); an interrupted sentence is not spoken in the same tick as `cancel()` but is a tick
+  later. Plus a silent-engine stub that proves the `stalled` report appears in the transcript.
+
 ## [5.4.0] — 2026-12-05
 
 ### Fixed

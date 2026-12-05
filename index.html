@@ -2867,6 +2867,7 @@
           <button type="button" class="btn" id="readWhereBtn" aria-keyshortcuts="W">🧭 Where am I?</button>
           <button type="button" class="btn" id="readStopBtn" aria-keyshortcuts="Escape">⏹ <span data-i18n="readStop">Stop</span></button>
           <button type="button" class="btn" id="readNavBtn" aria-keyshortcuts="N">☰ Every section</button>
+          <button type="button" class="btn" id="voiceCheckBtn">🩺 Speech check</button>
         </div>
         <div class="guide-row">
           <label for="cmdInput" class="cmd-label">Type a command or a question
@@ -3825,7 +3826,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.4.0</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.4.1</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -10931,6 +10932,7 @@
     let queue = [];
     let current = null;          // current utterance
     let onIdle = null;           // called when the queue drains
+    let kickTimer = null;        // deferred start after a cancel()
     let recognition = null;
     let listening = false;
 
@@ -11001,11 +11003,27 @@
       if (!supported) return null;
       if (chosen) return chosen;
       const key = String(tag || langTag());
+      /* Only successes are cached. Chrome hands out an empty voice list until
+         `voiceschanged` has fired; caching that emptiness meant every later
+         sentence was spoken by the fallback voice — "it still speaks English". */
       if (resolved.has(key)) return resolved.get(key);
       const matches = voicesMatching(key);
       const voice = matches.find((v) => v.localService) || matches[0] || null;
-      resolved.set(key, voice);
+      if (voice) resolved.set(key, voice);
       return voice;
+    }
+
+    /* Everything the diagnostics panel reports, and the last few attempts. */
+    const log = [];
+    function record(entry) {
+      const row = Object.assign({ at: new Date().toISOString() }, entry);
+      log.push(row);
+      if (log.length > 20) log.shift();
+      window.msbSpeechLog = log;
+      try {
+        document.dispatchEvent(new window.CustomEvent('msb:speech', { detail: row }));
+      } catch (err) { /* CustomEvent unavailable */ }
+      return row;
     }
 
     /** True when the device has no installed voice for this language. */
@@ -11041,6 +11059,17 @@
       }
     }
 
+    /* A cancel() followed by speak() in the same task is dropped by Chrome and
+       Safari. Give the engine a tick to settle before starting again. */
+    const KICK_MS = 60;
+    function kick() {
+      if (kickTimer) return;
+      kickTimer = setTimeout(() => {
+        kickTimer = null;
+        if (!speaking && queue.length) speakNext();
+      }, KICK_MS);
+    }
+
     function speakNext() {
       if (!supported) return;
       if (!queue.length) {
@@ -11061,17 +11090,62 @@
       u.pitch = item.pitch == null ? 1 : item.pitch;
       const v = pickVoice(u.lang);
       if (v) u.voice = v;
-      u.onstart = () => { speaking = true; duck(true); };
-      u.onend = () => { if (item.onEnd) item.onEnd(); speakNext(); };
+      let started = false;
+      let watch = null;
+      const clearWatch = () => { if (watch) { clearTimeout(watch); watch = null; } };
+      u.onstart = () => {
+        started = true;
+        clearWatch();
+        speaking = true;
+        duck(true);
+        record({ kind: 'start', lang: u.lang, voice: (u.voice && u.voice.name) || 'browser default', text: String(item.text).slice(0, 80) });
+      };
+      u.onend = () => {
+        clearWatch();
+        record({ kind: 'end', lang: u.lang, voice: (u.voice && u.voice.name) || 'browser default' });
+        if (item.onEnd) item.onEnd();
+        speakNext();
+      };
       u.onerror = (ev) => {
+        clearWatch();
         // "interrupted" / "canceled" are normal when the user stops.
         if (ev && ev.error && !/interrupted|canceled/i.test(ev.error)) {
+          record({ kind: 'error', lang: u.lang, voice: (u.voice && u.voice.name) || 'browser default', error: ev.error });
           paintStatus('Speech error: ' + ev.error + ' — the text is still on screen.', 'error');
         }
         speakNext();
       };
       current = u;
-      try { synth.speak(u); } catch (err) { speakNext(); }
+      try {
+        if (synth.resume) { try { synth.resume(); } catch (e) { /* ignore */ } }
+        synth.speak(u);
+      } catch (err) {
+        record({ kind: 'error', error: String(err && err.message || err) });
+        speakNext();
+        return;
+      }
+      /* Chrome and Safari occasionally swallow an utterance requested in the
+         same tick as cancel(). If nothing starts, put it back once and retry. */
+      watch = setTimeout(() => {
+        watch = null;
+        if (started) return;
+        if (!item.retried) {
+          item.retried = true;
+          record({ kind: 'retry', lang: u.lang, voice: (u.voice && u.voice.name) || 'browser default' });
+          try { synth.cancel(); } catch (e) { /* ignore */ }
+          queue.unshift(item);
+          speaking = false;
+          current = null;
+          speakNext();
+          return;
+        }
+        /* Two attempts, no sound: say so rather than pretending it worked. */
+        record({ kind: 'stalled', lang: u.lang, voice: (u.voice && u.voice.name) || 'browser default' });
+        paintStatus('The speech engine accepted the text but never started speaking — this browser or device is blocking it (an embedded frame, a muted system output, or no voices installed). The words are on screen.', 'error');
+        speaking = false;
+        current = null;
+        speakNext();
+      }, 1500);
     }
 
     const api = {
@@ -11102,7 +11176,8 @@
         });
         /* `speaking` without a current utterance means a browser dropped an
            onend event; kick the queue rather than stalling forever. */
-        if (!speaking || !current) speakNext();
+        if (options.interrupt) kick();
+        else if (!speaking || !current) speakNext();
         return true;
       },
 
@@ -11110,6 +11185,7 @@
       stop() {
         queue = [];
         onIdle = null;
+        if (kickTimer) { clearTimeout(kickTimer); kickTimer = null; }
         if (supported) { try { synth.cancel(); } catch (err) { /* ignore */ } }
         speaking = false;
         current = null;
@@ -11214,14 +11290,39 @@
         resolved.clear();
         fillVoiceList();
         const tag = langTag();
-        if (!supported) return { tag, available: false };
+        if (!supported) return { tag, available: false, known: true };
+        const known = (synth.getVoices() || []).length > 0;
         const available = hasVoiceFor(tag);
+        if (!known) {
+          paintStatus('The browser has not listed its voices yet — press a speak button to try again.', 'warn');
+          return { tag, available: false, known: false };
+        }
         if (!available) {
           paintStatus('No ' + tag + ' voice is installed on this device, so the browser will try its default voice. '
             + 'Install a system voice for this language to hear it properly.', 'warn');
+        } else {
+          paintStatus('Speech ready · ' + (synth.getVoices() || []).length + ' voices' + (SR ? ' · microphone available' : ' · no microphone support'));
         }
-        return { tag, available };
+        return { tag, available, known: true };
       },
+
+      /** What the engine actually has, for the on-screen speech check. */
+      diagnose(probeTag) {
+        const tag = String(probeTag || langTag());
+        const all = supported ? (synth.getVoices() || []) : [];
+        const match = pickVoice(tag);
+        return {
+          supported,
+          voices: all.length,
+          tag,
+          voice: match ? (match.name + ' (' + match.lang + ')') : 'browser default',
+          chosen: chosen ? chosen.name : 'automatic',
+          speaking,
+          queued: queue.length,
+          last: log.length ? log[log.length - 1] : null
+        };
+      },
+      log: () => log.slice(),
       lang: () => langTag(),
       tag: (code) => BCP47[code || (state && state.lang) || 'en'] || 'en',
       hasVoiceFor: (tag) => hasVoiceFor(tag || langTag()),
@@ -11229,9 +11330,19 @@
       status: paintStatus
     };
 
+    function onVoicesChanged() {
+      resolved.clear();
+      fillVoiceList();
+      const n = (synth.getVoices() || []).length;
+      /* A sentence may already be queued against the empty list; start again. */
+      if (n && !speaking && queue.length) kick();
+      if (n) paintStatus('Speech ready · ' + n + ' voices' + (SR ? ' · microphone available' : ' · no microphone support'));
+    }
+
     if (supported) {
       fillVoiceList();
-      if (synth.addEventListener) synth.addEventListener('voiceschanged', fillVoiceList);
+      if (synth.addEventListener) synth.addEventListener('voiceschanged', onVoicesChanged);
+      else if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = onVoicesChanged;
       paintStatus('Speech ready · ' + ((synth.getVoices() || []).length || 0) + ' voices' + (SR ? ' · microphone available' : ' · no microphone support'));
     } else {
       paintStatus('No speech synthesis in this browser — the written transcript still works.', 'error');
@@ -11640,7 +11751,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.4.0',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.4.1',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -13572,7 +13683,8 @@
       const visible = options.label ? options.label + '\n' + text : text;
       write(visible);
       if (!window.msbVoice || !Voice.supported) return false;
-      Voice.stop();
+      /* Deliberately no Voice.stop() here: cancel() plus speak() in one task is
+         exactly what browsers drop. Every branch below passes interrupt. */
       const tag = Voice.tag();
       const englishOnly = /^en/i.test(tag);
       if (englishOnly) { Voice.speak(text, { interrupt: true }); return true; }
@@ -13583,7 +13695,7 @@
         Voice.speak(text, { lang: 'en' });
       } else {
         write(visible + '\n' + d.noVoice);
-        Voice.speak(text, { lang: 'en' });
+        Voice.speak(text, { interrupt: true, lang: 'en' });
       }
       return true;
     }
@@ -13616,6 +13728,38 @@
       if (outEl) outEl.textContent = lastText ? lastText + '\n— stopped.' : 'Nothing read yet.';
     }
 
+    /** An honest on-screen report of what the speech engine is doing. */
+    function speakCheck() {
+      const d = (window.msbVoice && Voice.diagnose) ? Voice.diagnose() : {};
+      const last = d.last;
+      const lines = [
+        'Speech engine: ' + (d.supported ? 'available' : 'not available in this browser'),
+        'Voices installed: ' + (d.voices || 0),
+        'Interface language tag: ' + (d.tag || '—'),
+        'Voice for this language: ' + (d.voice || '—'),
+        'Voice selection: ' + (d.chosen || '—'),
+        'Speaking now: ' + (d.speaking ? 'yes' : 'no') + ' · queued: ' + (d.queued || 0),
+        'Last attempt: ' + (last
+          ? last.kind + (last.lang ? ' · ' + last.lang : '') + (last.voice ? ' · ' + last.voice : '') + (last.error ? ' · ' + last.error : '')
+          : 'none yet — press Read this section aloud')
+      ];
+      write(lines.join('\n'));
+      if (window.msbVoice && Voice.supported) Voice.speak(lines.join('. '), { interrupt: true, lang: 'en' });
+      return lines;
+    }
+
+    /* If the engine rejects a sentence, say so where the text is. */
+    document.addEventListener('msb:speech', (ev) => {
+      const d = ev.detail || {};
+      if (d.kind === 'error') {
+        write((lastText ? lastText + '\n' : '') + 'Speech error: ' + d.error + ' — the text above is what should have been spoken.');
+      } else if (d.kind === 'stalled') {
+        write((lastText ? lastText + '\n' : '')
+          + 'The engine accepted the text twice and never started speaking. It is blocked on this browser or device — '
+          + 'the words above are the complete content, and the speech check button reports what the engine sees.');
+      }
+    });
+
     const btnRead = document.getElementById('readSectionBtn');
     const btnWhere = document.getElementById('readWhereBtn');
     const btnStop = document.getElementById('readStopBtn');
@@ -13624,6 +13768,8 @@
     if (btnWhere) btnWhere.addEventListener('click', where);
     if (btnStop) btnStop.addEventListener('click', stop);
     if (btnNav) btnNav.addEventListener('click', () => { if (window.msbNav) window.msbNav.open(); });
+    const btnCheck = document.getElementById('voiceCheckBtn');
+    if (btnCheck) btnCheck.addEventListener('click', speakCheck);
 
     /* Shortcuts avoid the ones the sonification stage already owns
        (space, 1-4, v, r, d, s, t, o, f, l, h). E = explain, W = where. */
@@ -13642,7 +13788,7 @@
       return pinned;
     }
 
-    return { read, where, stop, note: write, pin, labelOf, numberIn, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
+    return { read, where, stop, note: write, pin, labelOf, numberIn, check: speakCheck, current: currentSection, titleOf, sections: () => entries().length, last: () => lastText };
   })();
   window.msbReader = Reader;
 
@@ -13857,7 +14003,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.4.0',
+    version: '5.4.1',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),

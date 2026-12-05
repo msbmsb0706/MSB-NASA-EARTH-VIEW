@@ -84,19 +84,33 @@ function shims(window) {
     window.SpeechSynthesisUtterance = class FakeUtterance {
       constructor(text) { this.text = text; this.lang = ''; this.voice = null; this.rate = 1; this.pitch = 1; }
     };
-    window.speechSynthesis = {
-      getVoices: () => [
+    /* The list is mutable so the test can reproduce the real Chrome sequence:
+       getVoices() is empty until `voiceschanged` fires. */
+    window.__voices = [
+      { name: 'Alex', lang: 'en-US', default: true, localService: true },
+      { name: 'Google தமிழ்', lang: 'ta-IN', default: false, localService: false },
+      { name: 'Lekha', lang: 'hi-IN', default: false, localService: true }
+    ];
+    window.__voiceHandlers = [];
+    window.__deliverVoices = () => {
+      window.__voices = [
         { name: 'Alex', lang: 'en-US', default: true, localService: true },
         { name: 'Google தமிழ்', lang: 'ta-IN', default: false, localService: false },
         { name: 'Lekha', lang: 'hi-IN', default: false, localService: true }
-      ],
+      ];
+      window.__voiceHandlers.forEach((fn) => fn({ type: 'voiceschanged' }));
+    };
+    window.speechSynthesis = {
+      getVoices: () => window.__voices.slice(),
       speak(u) {
         window.__spoken.push(u);
+        if (window.__silentEngine) return;   // accepts the text, never speaks
         if (u.onstart) u.onstart();
         Promise.resolve().then(() => { if (u.onend) u.onend(); });
       },
       cancel() {}, pause() {}, resume() {},
-      addEventListener() {}, removeEventListener() {}
+      addEventListener(type, fn) { if (type === 'voiceschanged') window.__voiceHandlers.push(fn); },
+      removeEventListener() {}
     };
     window.scrollTo = () => {};
     window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -125,7 +139,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.4.0', 'version reported as 5.4.0');
+  check(win.MSB_EARTH_VIEW.version === '5.4.1', 'version reported as 5.4.1');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -140,7 +154,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.4.0', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.4.1', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -306,15 +320,38 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
   const change = (code) => { select.value = code; select.dispatchEvent(new win.Event('change', { bubbles: true })); };
   const lastUtterance = () => win.__spoken[win.__spoken.length - 1];
 
+  /* Chrome reports no voices until `voiceschanged`; a miss must never be cached. */
+  win.__voices.length = 0;
+  win.msbVoice.setLang();
+  win.__spoken.length = 0;
+  win.msbVoice.speak('Nothing installed yet.', { lang: 'ta-IN', interrupt: true });
+  await wait(200);
+  check(!(lastUtterance() || {}).voice, 'no voice is invented before the browser lists them');
+  win.__deliverVoices();
+  await wait(30);
+  win.__spoken.length = 0;
+  win.msbVoice.speak('The list arrived late.', { lang: 'ta-IN', interrupt: true });
+  await wait(200);
+  const lateU = lastUtterance();
+  check(!!lateU && lateU.voice && lateU.voice.lang === 'ta-IN',
+    'a late voice list is picked up instead of the empty result being cached (' + ((lateU || {}).voice || {}).name + ')');
+
+  /* cancel() + speak() in one task is dropped by Chrome; the app waits a tick. */
+  win.__spoken.length = 0;
+  win.msbVoice.speak('Deferred start.', { interrupt: true });
+  check(win.__spoken.length === 0, 'an interrupted sentence is not spoken in the same tick as cancel()');
+  await wait(200);
+  check(win.__spoken.length === 1, 'and it is spoken a tick later');
+
   change('en');
   win.__spoken.length = 0;
   win.msbVoice.speak('English sentence.');
-  await wait(40);
+  await wait(160);
   check(!!lastUtterance() && lastUtterance().lang === 'en', 'English speech is tagged en (' + (lastUtterance() || {}).lang + ')');
 
   win.__spoken.length = 0;
   change('ta');
-  await wait(40);
+  await wait(220);
   const confirmU = win.__spoken.find((u) => u.lang === 'ta-IN');
   check(!!confirmU, 'changing language confirms it aloud in that language');
   check(!!confirmU && /தேர்ந்தெடுக்கப்பட்டது/.test(confirmU.text), 'the confirmation sentence is the translated one');
@@ -323,14 +360,14 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
   check(win.msbVoice.lang() === 'ta-IN', 'the module reports the selected language tag (' + win.msbVoice.lang() + ')');
   win.__spoken.length = 0;
   win.msbVoice.speak('வணக்கம்.', { lang: win.msbVoice.tag() });
-  await wait(40);
+  await wait(160);
   const taU = lastUtterance();
   check(!!taU && taU.lang === 'ta-IN', 'a Tamil interface speaks with the Tamil tag (' + (taU || {}).lang + ')');
   check(!!taU && taU.voice && taU.voice.lang === 'ta-IN', 'and picks the Tamil voice, not the English default (' + ((taU || {}).voice || {}).name + ')');
   // The old bug: the first resolved voice stuck forever, so this stayed English.
   win.__spoken.length = 0;
   win.msbVoice.speak('Plain content stays English.');
-  await wait(40);
+  await wait(160);
   const contentU = lastUtterance();
   check(!!contentU && contentU.lang === 'en' && contentU.voice && contentU.voice.lang === 'en-US',
     'English content is read by the English voice even while the interface is Tamil');
@@ -338,7 +375,7 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
   // English body text read while the interface is Tamil: preamble in Tamil, body in English.
   win.__spoken.length = 0;
   win.msbReader.read();
-  await wait(60);
+  await wait(260);
   const first = win.__spoken[0];
   const second = win.__spoken[1];
   check(!!first && first.lang === 'ta-IN' && !!second && second.lang === 'en',
@@ -360,7 +397,7 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
   check(/11 \/ 13/.test(out()), 'it reports the position by the number the app shows (' + out().split('\n')[0] + ')');
   win.__spoken.length = 0;
   check(win.msbCommands.run('read this') === true, '"read this" is a command');
-  await wait(60);
+  await wait(260);
   check(out().length > 200, 'it reads a real transcript (' + out().length + ' chars)');
   check(/Sectors|Agriculture|Irrigation/.test(out()), 'the transcript is the section you are on, not a neighbour');
   check(win.__spoken.length > 0 && win.__spoken.some((u) => u.lang === 'en'), 'the transcript is actually spoken');
@@ -382,6 +419,20 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
   check(out().length > 60, 'the read button does the same thing');
   check(doc.getElementById('readSectionBtn').getAttribute('aria-keyshortcuts') === 'E', 'the read button advertises its shortcut');
   check(!/\bundefined\b/.test(out()), 'the reader never prints undefined');
+  /* An engine that accepts text and never starts must be reported, not hidden. */
+  win.__silentEngine = true;
+  win.msbVoice.speak('A sentence a blocked engine will swallow.', { interrupt: true });
+  await wait(3400);
+  win.__silentEngine = false;
+  const stalled = (win.msbSpeechLog || []).some((row) => row.kind === 'stalled');
+  check(stalled, 'an engine that never starts is reported as stalled, after one retry');
+  check(/never started speaking/.test(out()), 'and the reader says so where the text is');
+  win.msbVoice.stop();
+
+  const report = win.msbReader.check();
+  check(/Voices installed: 3/.test(report.join('\n')), 'the speech check reports the engine state honestly');
+  check(/Voice for this language: /.test(report.join('\n')), 'and names the voice it will actually use');
+  check(win.msbVoice.diagnose().supported === true, 'diagnose() is available to the page');
 }
 
 await wait(300);
