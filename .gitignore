@@ -2,3 +2,9 @@ node_modules/
 .DS_Store
 *.log
 .vscode/
+
+# visual task factory output (regenerate with: python3 -m vtf.generate)
+vtf/out/
+vtf/results/
+__pycache__/
+*.pyc

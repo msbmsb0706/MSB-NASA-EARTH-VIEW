@@ -10,7 +10,9 @@
     "smoke": "node tools/smoke.mjs",
     "dom-test": "node tools/dom-test.mjs",
     "test": "npm run check && npm run css-audit && npm run smoke && npm run dom-test",
-    "css-audit": "node tools/css-audit.mjs"
+    "css-audit": "node tools/css-audit.mjs",
+    "test:vtf": "python3 vtf/selftest.py",
+    "vtf:build": "python3 -m vtf.generate --out vtf/out --seed 7 --per-variant 2"
   },
   "engines": {
     "node": ">=20"

@@ -491,6 +491,32 @@ scanner while all sound features keep working.
 
 ---
 
+## The other direction: a visual task factory (`vtf/`)
+
+Section 14 computes a number and shows a person the working. `vtf/` turns that around: it *draws*
+the figure from a known number, asks a multimodal model to read it back, and scores the answer
+against facts the picture was generated from — no model ever grades another model.
+
+```bash
+python3 -m vtf.generate --out vtf/out --seed 7 --per-variant 2   # 40 synthetic figures + ground truth
+python3 -m vtf.harness  --dataset vtf/out --model oracle         # must be 100 %, or the labels are broken
+python3 -m vtf.harness  --dataset vtf/out --model random         # the noise floor
+python3 vtf/selftest.py                                          # 38 checks, offline
+```
+
+Six families, each with traps that make the figure harder without making it unanswerable: monthly
+PM2.5 bars (inverted axis, log scale, truncated axis), thermal-anomaly maps (inverted colour bar,
+decoy halo), colour-bar value grids (sparse ticks, inverted legend), cloud over land (dimmed night
+side, clipped object), the day/night terminator (marker near the limb, wide twilight), and the
+altitude/period curve (swapped axes, log axis, decoy highlight). Ground truth comes from the same
+constants this page prints: `vtf/selftest.py` re-reads `index.html` and fails if the Earth radius,
+μ, the synodic month or the six EPA PM2.5 breakpoints ever drift apart.
+
+Everything is standard-library Python — no Pillow, no numpy, and no API key unless you point the
+harness at an OpenAI-compatible endpoint (`VTF_BASE_URL`, `VTF_MODEL`, `VTF_API_KEY`). Unparsed
+replies are reported as `unparsed`, never folded into accuracy, and with no endpoint configured the
+harness prints an explanation instead of a score. Details: [`vtf/README.md`](vtf/README.md).
+
 ## Credits, data and licence
 
 Built by **MSB Creative Studios**. Released under the **MIT licence** — see [`LICENSE`](LICENSE).
