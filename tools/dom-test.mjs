@@ -651,6 +651,7 @@ dom.window.close();
 
   check(win.msbReading && win.msbReading.at === null, 'no live reading exists before any feed answers');
   check(/No reading yet/.test(doc.getElementById('howLiveNote').textContent), 'and the live card says so instead of inventing one');
+  check(!!doc.getElementById('howLiveFetch'), 'the card offers a button that reads the air on demand');
   check(doc.getElementById('howLiveHi').textContent === '—', 'the live heat index stays empty');
 
   // it is reachable by the same reader as everything else
@@ -712,6 +713,9 @@ dom.window.close();
   check(/points apart/.test(doc.getElementById('howLiveNote').textContent), 'and the disagreement is stated, not smoothed over');
   check(/not fetched/.test(doc.getElementById('howLiveNote').textContent), 'the note makes clear the index was computed, not downloaded');
 
+  doc.getElementById('howLiveFetch').click();
+  await wait(80);
+  check(/34\.2 °C/.test(doc.getElementById('howLiveTemp').textContent), 'the fetch button in section 14 re-reads the air for the same place');
   doc.getElementById('howLiveUse').click();
   check(doc.getElementById('mathTemp').value === '34' && doc.getElementById('mathRh').value === '65' && doc.getElementById('mathPm').value === '35',
     'the copy button moves the live numbers into the sliders');

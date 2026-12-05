@@ -10,6 +10,8 @@ All notable changes to MSB Earth View (formerly MSB NASA Earth View).
   section 10 — and prints our heat index and our AQI next to the source's own AQI, including how far apart they are
   and why an index is only as comparable as its averaging window. Until a real reading arrives the card stays empty
   and says so; it never shows a sample value.
+- **📡 Read the air here, now** in the same card: fetches today's temperature, humidity and PM2.5 for the coordinate
+  in section 10 without leaving the section, and says why it cannot when there is no fix or no answer.
 - **⬅ Put these numbers in the sliders** copies the live temperature, humidity and PM2.5 into the sliders above
   (clamped to their ranges), so the same arithmetic can be carried out by hand on today's air.
 - The last reading is kept as numbers in `window.msbReading` (with its time and coordinate) so any panel can reuse it

@@ -3975,6 +3975,7 @@
         <p class="sci-sub" id="howLiveNote">No reading yet. Open section 11 and press “Read all seven”, and this card fills in
           with whatever the source actually sent.</p>
         <div class="guide-row">
+          <button type="button" class="btn btn-primary" id="howLiveFetch">📡 Read the air here, now</button>
           <button type="button" class="btn" id="howLiveUse">⬅ Put these numbers in the sliders</button>
         </div>
       </div>
@@ -14670,6 +14671,20 @@
       paintMath();
       say(moved ? 'Copied ' + moved + ' live values into the sliders above.'
         : 'The reading has no temperature, humidity or PM2.5 to copy.');
+    });
+    const fetchBtn = $('howLiveFetch');
+    if (fetchBtn) fetchBtn.addEventListener('click', () => {
+      if (!window.msbSectors || !window.msbSectors.refresh) { say('The sector reader is not available on this page.'); return; }
+      const fix = window.msbSectors.coords ? window.msbSectors.coords() : null;
+      if (!fix) {
+        say('No position yet. Open section 10 and press Locate me, or type coordinates, and this button will read the air for that place.');
+        return;
+      }
+      say('Reading temperature, humidity and PM2.5 for ' + fix.lat.toFixed(3) + '°, ' + fix.lon.toFixed(3) + '°.');
+      Promise.resolve(window.msbSectors.refresh()).then(() => {
+        const live = window.msbReading;
+        if (!live || !live.at) say('The reading did not arrive. Section 11 says why; this card stays empty rather than guessing.');
+      }).catch(() => say('The reading failed. Section 11 says why; this card stays empty rather than guessing.'));
     });
     document.addEventListener('msb:reading', paintLive);
 

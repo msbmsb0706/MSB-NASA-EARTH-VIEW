@@ -297,7 +297,8 @@ low forties, full moon on 2026-01-03.
 Card 4 turns the section around: instead of arithmetic on numbers you type, it takes the **last real reading** this
 page received (Open-Meteo's temperature, humidity and PM2.5 for the coordinate in section 10) and runs the same two
 formulas over it, printing our heat index and our AQI next to the source's own index — plus how far apart they are and
-why an index is only as comparable as its averaging window. **⬅ Put these numbers in the sliders** copies the live
+why an index is only as comparable as its averaging window. **📡 Read the air here, now** fetches a fresh reading
+without leaving the section; **⬅ Put these numbers in the sliders** copies the live
 values into the sliders above so the arithmetic can be checked by hand. Until a real reading arrives the card stays
 empty and says so; it never shows a sample. The reading also survives as `window.msbReading` (numbers, time,
 coordinate) so nothing is fetched twice.
