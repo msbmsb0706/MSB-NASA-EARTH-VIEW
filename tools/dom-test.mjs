@@ -163,7 +163,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.6.0', 'version reported as 5.6.0');
+  check(win.MSB_EARTH_VIEW.version === '5.7.0', 'version reported as 5.7.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -178,7 +178,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.6.0', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.7.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -315,7 +315,7 @@ check(!!doc.getElementById('navToggle') && !!doc.getElementById('sectionNav'), '
 check(win.getComputedStyle(doc.getElementById('sectionNav')).display === 'none',
   'the drawer is closed at boot, not merely marked hidden');
 const navLinks = [...doc.querySelectorAll('#navList .nav-link')];
-check(navLinks.length === 13, 'the nav lists all 13 destinations (' + navLinks.length + ')');
+check(navLinks.length === 14, 'the nav lists all 14 destinations (' + navLinks.length + ')');
 check(navLinks.every((a) => !!doc.getElementById(a.getAttribute('data-target'))),
   'every nav link points at a real element');
 doc.getElementById('navToggle').click();
@@ -492,11 +492,11 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
 // --- reach every section and hear it, by keyboard, by command, by voice
 {
   const out = () => doc.getElementById('readerOut').textContent;
-  check(win.msbCommands.count() === 13, 'the command layer knows all 13 sections (' + win.msbCommands.count() + ')');
+  check(win.msbCommands.count() === 14, 'the command layer knows all 14 sections (' + win.msbCommands.count() + ')');
   check(win.msbCommands.run('11') === true, 'a bare number opens its section');
   check(/Opened/.test(out()) && /Sectors/.test(out()), 'the jump is confirmed on screen as well as aloud');
   check(win.msbCommands.run('where am i') === true, '"where am i" is a command');
-  check(/11 \/ 13/.test(out()), 'it reports the position by the number the app shows (' + out().split('\n')[0] + ')');
+  check(/11 \/ 14/.test(out()), 'it reports the position by the number the app shows (' + out().split('\n')[0] + ')');
   win.__spoken.length = 0;
   check(win.msbCommands.run('read this') === true, '"read this" is a command');
   await wait(260);
@@ -514,7 +514,7 @@ check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus')
 
   const before = out();
   doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'w', bubbles: true }));
-  check(out() !== before && /13/.test(out()), 'the W key says where you are (' + out().split('\n')[0] + ')');
+  check(out() !== before && /12 \/ 14/.test(out()), 'the W key says where you are (' + out().split('\n')[0] + ')');
   doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'e', bubbles: true }));
   check(out().length > 60, 'the E key reads the screen');
   doc.getElementById('readSectionBtn').click();
@@ -599,6 +599,60 @@ dom.window.close();
   const fatalConsent = consentErrors.filter((e) => !/not implemented|Could not parse CSS|getContext|WebGL|AudioContext|Not implemented|offline in test|privacy terms/i.test(e));
   check(fatalConsent.length === 0, 'blocked boot raises no uncaught errors' + (fatalConsent.length ? ': ' + fatalConsent.slice(0, 2).join(' | ') : ''));
   blocked.window.close();
+}
+
+// --- section 14 does the arithmetic in front of the reader
+{
+  const how = win.msbHow;
+  check(!!how, 'the how-it-works module is exposed for inspection');
+
+  const iss = how.orbit(400);
+  check(Math.abs(iss.period / 60 - 92.4) < 0.5, 'a 400 km orbit takes about 92.4 minutes (' + (iss.period / 60).toFixed(1) + ')');
+  check(Math.abs(iss.speed - 7.67) < 0.05, 'it moves at about 7.67 km/s (' + iss.speed.toFixed(2) + ')');
+  check(Math.abs(iss.revs - 15.5) < 0.3, 'that is about 15.5 laps a day (' + iss.revs.toFixed(2) + ')');
+
+  const geo = how.orbit(35786);
+  check(Math.abs(geo.period / 3600 - 23.93) < 0.05, 'geostationary altitude gives a 23.93-hour orbit (' + (geo.period / 3600).toFixed(2) + ' h)');
+  check(geo.revs > 0.99 && geo.revs < 1.01, 'so it laps exactly once per day (' + geo.revs.toFixed(3) + ')');
+  check(/geostationary/.test(geo.band), 'and it is named as the geostationary belt');
+  check(geo.horizon > 8000, 'it sees a huge ground radius (' + Math.round(geo.horizon) + ' km)');
+
+  const aqi = how.aqi(35);
+  check(aqi.aqi === 99, 'PM2.5 35 gives AQI 99 on the EPA scale (' + aqi.aqi + ')');
+  check(/moderate/.test(aqi.band), 'and that is the moderate band (' + aqi.band + ')');
+  check(how.aqi(0).aqi === 0 && how.aqi(500).aqi === 500, 'the ends of the scale hold');
+
+  const hi = how.heatIndex(32, 70);
+  check(hi.c > 38 && hi.c < 46, '32 °C at 70 % humidity feels like the low 40s (' + hi.c.toFixed(1) + ' °C)');
+  check(hi.c > 32, 'humidity makes it feel hotter than the air');
+  check(how.heatIndex(25, 40).usedSimple === true, 'below 80 °F the simple NWS form is used');
+
+  const moon = how.moon(new win.Date(Date.UTC(2026, 0, 3, 10, 0, 0)));
+  check(/full/.test(moon.name), 'the Moon is full around 2026-01-03 (' + moon.name + ')');
+  check(moon.illum > 0.97, 'and almost entirely lit (' + (moon.illum * 100).toFixed(0) + ' %)');
+  const m2 = how.moon(new win.Date(Date.UTC(2026, 0, 18, 20, 0, 0)));
+  check(m2.illum < 0.05, 'and new around 2026-01-18 (' + (m2.illum * 100).toFixed(1) + ' %)');
+  check(moon.nextNew > 0 && moon.nextNew < 29.6, 'the next new moon is always inside one synodic month');
+
+  // the sliders drive the readouts
+  const alt = doc.getElementById('orbitAlt');
+  alt.value = '400';
+  alt.dispatchEvent(new win.Event('input', { bubbles: true }));
+  check(/92/.test(doc.getElementById('orbitPeriod').textContent), 'moving the altitude slider changes the period (' + doc.getElementById('orbitPeriod').textContent + ')');
+  check(/ISS/.test(doc.getElementById('orbitKnown').textContent), 'and names what flies there (' + doc.getElementById('orbitKnown').textContent + ')');
+
+  const pm = doc.getElementById('mathPm');
+  pm.value = '35';
+  pm.dispatchEvent(new win.Event('input', { bubbles: true }));
+  check(doc.getElementById('mathAqi').textContent === '99', 'the PM2.5 slider produces AQI 99 in the readout');
+  const work = doc.getElementById('mathAqiWork').textContent;
+  check(/35\.4 — 12\.1|35\.4\s*−\s*12\.1/.test(work) && /99/.test(work), 'and shows the substitution, not just the answer');
+  check(/PM2\.5 35/.test(work), 'the derivation starts from the input');
+
+  // it is reachable by the same reader as everything else
+  doc.getElementById('howRead').click();
+  check(/Why so many satellites|Orbit lab|satellites/.test(doc.getElementById('readerOut').textContent), 'Read this section reads section 14');
+  win.msbReader.stop();
 }
 
 // --- the single identity is the open-source one, everywhere it is shown

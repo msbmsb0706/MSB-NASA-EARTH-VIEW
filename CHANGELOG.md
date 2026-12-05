@@ -2,6 +2,30 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.7.0] — 2026-12-05
+
+### Added
+- **Section 14 · Why so many satellites — orbits, sunlight and the arithmetic.** A new destination in the drawer
+  (`14 · How it works`) that answers "what is this, how does it work, where does the number come from" with live
+  controls rather than prose alone.
+  - **Orbit lab:** an altitude slider (200–36 000 km) computes the period from Kepler's third law, the orbital speed,
+    laps per day, the ground radius the satellite can see, the band it is in, and what actually flies at that height.
+    The formula and everything it ignores (circular orbit, point mass, no drag, no J2) sit under the result.
+  - **Moon card:** phase, illumination, age and the next new and full moons from the mean synodic month, with the
+    honest half-day drift stated. The Sun's position is already computed in section 8, so it is not duplicated here.
+  - **Shown arithmetic:** temperature and humidity drive the NWS heat index (Rothfusz plus both official corrections),
+    PM2.5 drives the US EPA index — each printing the substitution line with its own numbers, its breakpoints and its
+    limits (shade and light wind; EPA rather than WHO or CPCB).
+  - **Three notes:** why there are thousands of satellites, what is genuinely hard about Earth observation, and what
+    this app cannot tell you.
+
+### Tests
+- The orbit lab is pinned to the published sanity values (400 km → 92.4 min, 7.67 km/s, 15.5 laps a day; 35 786 km →
+  23.93 h, one lap a day, a ground radius over 8 000 km), the AQI to its breakpoints (PM2.5 35 → 99, 0 → 0, 500 → 500),
+  the heat index to its band and its below-80 °F simple form, and the Moon to a real full moon (2026-01-03) and a real
+  new moon (2026-01-18). The sliders are moved and the readouts and shown substitutions are asserted, and section 14 is
+  read through the same reader as every other panel. The nav, the command layer and *Where am I?* are now counted at 14.
+
 ## [5.6.0] — 2026-12-05
 
 ### Added

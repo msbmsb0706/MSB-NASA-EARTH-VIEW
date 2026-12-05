@@ -70,7 +70,7 @@ check(/forced-colors/.test(layer), 'design layer has a forced-colours variant');
 check((layer.match(/!important/g) || []).length === 0, 'design layer itself uses no !important');
 
 // ---- sections 9–12 and the guide share the full grid width
-const fullWidth = ['.audio-guide', '.sci-tech', '#myPlacePanel', '#sectorPanel', '#learnPanel', '#gamePanel'];
+const fullWidth = ['.audio-guide', '.sci-tech', '#myPlacePanel', '#sectorPanel', '#learnPanel', '#gamePanel', '#howPanel'];
 const spanRule = stripped.match(/\.audio-guide,[\s\S]*?\{[^}]*grid-column:\s*1\s*\/\s*-1/);
 check(!!spanRule, 'sections 9–13 and the audio guide span the full grid, like sections 6–8');
 for (const sel of fullWidth) {

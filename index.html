@@ -135,6 +135,74 @@
   .net-banner[hidden] { display: none; }
   :root[data-theme="light"] .net-banner { color: #92400e; background: #fef3c7; border-bottom-color: #f0c36d; }
 
+  /* ---------------- §14 how it works ---------------- */
+  .how-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 12px 0 4px;
+  }
+  @media (min-width: 780px) { .how-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1240px) { .how-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+  .how-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--card-bg);
+    box-shadow: var(--e1);
+  }
+  .how-card h4 { margin: 0; font-size: 0.9rem; display: flex; align-items: center; gap: 8px; }
+  .how-card h4 span { font-size: 1.05rem; }
+
+  .how-field { display: block; font-size: 0.72rem; color: var(--ink-2); margin: 2px 0 0; }
+  .how-field input[type="range"] { width: 100%; accent-color: #38bdf8; margin: 4px 0 2px; }
+  .how-field output { display: inline-block; font-family: var(--mono); font-size: 0.78rem; color: var(--ink); }
+
+  .how-readouts { display: grid; gap: 6px; }
+  .how-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 0.78rem;
+  }
+  .how-row .k { color: var(--ink-2); }
+  .how-row .v { font-family: var(--mono); color: var(--ink); text-align: right; }
+
+  .how-work {
+    margin: 4px 0 0;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(8, 14, 28, 0.55);
+    color: var(--ink-2);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  :root[data-theme="light"] .how-work { background: #f6f8fc; }
+
+  .how-details { font-size: 0.76rem; color: var(--ink-2); }
+  .how-details summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+
+  .how-notes {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  @media (min-width: 900px) { .how-notes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .how-note p { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.6; color: var(--ink-2); }
+  .how-note h4 { margin: 0; font-size: 0.84rem; }
+
   /* Comfortable text: three steps, rem-based, so the whole page scales with it.
      Canvas geometry is safe — the stage measures its own box. */
   html[data-text="large"] { font-size: 110%; }
@@ -2087,7 +2155,8 @@
   #myPlacePanel,
   #sectorPanel,
   #learnPanel,
-  #gamePanel {
+  #gamePanel,
+  #howPanel {
     grid-column: 1 / -1;
     min-width: 0;
   }
@@ -2683,6 +2752,7 @@
     <a class="nav-link" href="#sectorPanel" data-target="sectorPanel"><i aria-hidden="true">🌾</i><span data-i18n="secSectors" data-num="11">11 · Sectors</span></a>
     <a class="nav-link" href="#learnPanel" data-target="learnPanel"><i aria-hidden="true">🎓</i><span data-i18n="secLearn" data-num="12">12 · Learn</span></a>
     <a class="nav-link" href="#gamePanel" data-target="gamePanel"><i aria-hidden="true">🎮</i><span data-i18n="secGame" data-num="13">13 · Signal &amp; Orbit</span></a>
+    <a class="nav-link" href="#howPanel" data-target="howPanel"><i aria-hidden="true">🛰️</i><span>14 · How it works</span></a>
     <a class="nav-link" href="#footerConsent" data-target="footerConsent"><i aria-hidden="true">🔒</i><span data-i18n="secPrivacy">Privacy &amp; terms</span></a>
   </nav>
   <div class="nav-foot">
@@ -3794,6 +3864,123 @@
     </div>
   </section>
 
+  <section class="panel" id="howPanel" aria-labelledby="howTitle">
+    <div class="panel-head">
+      <span class="panel-title" id="howTitle"><b>14</b> 🛰️ Why so many satellites — orbits, sunlight and the arithmetic</span>
+      <span class="panel-meta" id="howMeta">Computed here, from published constants</span>
+    </div>
+    <p class="sci-sub">Everything in this section is arithmetic done in your browser from public constants and the clock.
+      Nothing is fetched, nothing is invented, and every approximation states its limit next to the result.</p>
+
+    <div class="how-grid">
+      <div class="how-card">
+        <h4><span aria-hidden="true">🛰️</span> 1 · Orbit lab — altitude decides everything</h4>
+        <p class="sci-sub">A satellite is falling towards the Earth and missing it, forever. The higher it is, the slower it
+          falls, the longer one lap takes, and the more of the planet it sees at once. That trade — detail against coverage
+          against time — is the whole reason there are thousands of them.</p>
+        <label class="how-field" for="orbitAlt">Altitude above the surface
+          <input type="range" id="orbitAlt" min="200" max="36000" step="50" value="700" />
+          <output id="orbitAltOut" for="orbitAlt">700 km</output>
+        </label>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">Band</span><span class="v" id="orbitBand">—</span></div>
+          <div class="how-row"><span class="k">One orbit takes</span><span class="v" id="orbitPeriod">—</span></div>
+          <div class="how-row"><span class="k">Speed</span><span class="v" id="orbitSpeed">—</span></div>
+          <div class="how-row"><span class="k">Laps per day</span><span class="v" id="orbitRevs">—</span></div>
+          <div class="how-row"><span class="k">Ground radius it can see</span><span class="v" id="orbitHorizon">—</span></div>
+          <div class="how-row"><span class="k">What flies here</span><span class="v" id="orbitKnown">—</span></div>
+        </div>
+        <details class="how-details">
+          <summary>The formula, and what it ignores</summary>
+          <pre id="orbitWork" class="how-work">—</pre>
+        </details>
+      </div>
+
+      <div class="how-card">
+        <h4><span aria-hidden="true">🌙</span> 2 · The Moon, right now</h4>
+        <p class="sci-sub">The Moon takes 27.3 days to go round the Earth but 29.5 days to return to the same place
+          <em>relative to the Sun</em> — the extra two days are the Earth's own trip round the Sun. That second number is
+          the one that gives phases, and it is why the date of a full moon is not a fixed day of the month.</p>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">Phase</span><span class="v" id="howMoonPhase">—</span></div>
+          <div class="how-row"><span class="k">Lit</span><span class="v" id="howMoonIllum">—</span></div>
+          <div class="how-row"><span class="k">Age this cycle</span><span class="v" id="howMoonAge">—</span></div>
+          <div class="how-row"><span class="k">Next new moon</span><span class="v" id="howMoonNextNew">—</span></div>
+          <div class="how-row"><span class="k">Next full moon</span><span class="v" id="howMoonNextFull">—</span></div>
+        </div>
+        <div class="guide-row">
+          <button type="button" class="btn" id="skyRecompute">🔄 Recompute from the clock</button>
+        </div>
+        <details class="how-details">
+          <summary>Accuracy, and where the Sun went</summary>
+          <p class="sci-sub" id="moonNote">—</p>
+        </details>
+      </div>
+
+      <div class="how-card">
+        <h4><span aria-hidden="true">🧮</span> 3 · The arithmetic, shown</h4>
+        <p class="sci-sub">Two numbers this app quotes elsewhere, computed from your own inputs so you can watch the
+          substitution happen instead of trusting a black box.</p>
+        <label class="how-field" for="mathTemp">Air temperature
+          <input type="range" id="mathTemp" min="18" max="45" step="1" value="32" />
+          <output id="mathTempOut" for="mathTemp">32 °C</output>
+        </label>
+        <label class="how-field" for="mathRh">Relative humidity
+          <input type="range" id="mathRh" min="10" max="100" step="1" value="70" />
+          <output id="mathRhOut" for="mathRh">70 %</output>
+        </label>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">Heat index</span><span class="v" id="mathHi">—</span></div>
+          <div class="how-row"><span class="k">NWS risk band</span><span class="v" id="mathHiBand">—</span></div>
+        </div>
+        <pre id="mathHiWork" class="how-work">—</pre>
+        <label class="how-field" for="mathPm">PM2.5
+          <input type="range" id="mathPm" min="0" max="300" step="1" value="35" />
+          <output id="mathPmOut" for="mathPm">35 µg/m³</output>
+        </label>
+        <div class="how-readouts">
+          <div class="how-row"><span class="k">US EPA AQI</span><span class="v" id="mathAqi">—</span></div>
+          <div class="how-row"><span class="k">Band</span><span class="v" id="mathAqiBand">—</span></div>
+        </div>
+        <pre id="mathAqiWork" class="how-work">—</pre>
+      </div>
+    </div>
+
+    <div class="how-notes">
+      <div class="how-note">
+        <h4>Why this many satellites</h4>
+        <p>Altitude is a trade. Low orbits (400–2 000 km) see fine detail but race past — the ISS covers the whole sky in
+        about ten minutes — so one satellite revisits a given place only every few days. A geostationary satellite at
+        35 786 km holds still over one spot and sees about a third of the Earth at once, but it is too far away for fine
+        detail. Medium orbits (GPS at about 20 200 km) give global geometry from a couple of dozen spacecraft. Polar
+        orbits let a satellite cross every latitude while the Earth turns beneath it, which is why most Earth-observation
+        satellites are polar and sun-synchronous: same local time, same shadows, comparable pictures. Constellations exist
+        because what people need is <em>revisit time</em>, not one perfect satellite.</p>
+      </div>
+      <div class="how-note">
+        <h4>What is genuinely hard</h4>
+        <p>Calibration drifts and needs re-checking against ground targets. Optical sensors cannot see through cloud, and
+        radar sees through cloud but reads roughness rather than colour. Every pixel needs atmospheric correction and
+        geometric registration before it becomes a number, and that number carries an uncertainty almost nobody quotes.
+        Models (reanalysis, air-quality forecasts) fill the gaps between instruments, and mixing the two without saying
+        which is which is how a "measurement" quietly becomes a guess. And the last mile — sensing to download to server
+        to your screen — costs hours, which is why a "live" layer is usually a model or a mosaic, not a single frame.</p>
+      </div>
+      <div class="how-note">
+        <h4>What this app cannot tell you</h4>
+        <p>This page is not an instrument. It reads public endpoints and computes the arithmetic in front of you; it cannot
+        validate a reading, resolve detail finer than the source, or see through cloud. The sonification is a
+        representation of a field, not an analysis of it. When a value is missing it says so and shows the time it was
+        fetched — treat every number here as "what the source said at that moment", nothing more.</p>
+      </div>
+    </div>
+
+    <div class="guide-row" style="margin-top:12px">
+      <button type="button" class="btn" id="howRead">🔊 Read this section</button>
+      <button type="button" class="btn" id="howStop">⏹ Stop</button>
+    </div>
+  </section>
+
   <div class="info-grid">
     <section class="panel">
       <div class="panel-head"><span class="panel-title">How it works</span></div>
@@ -3858,7 +4045,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.6.0</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.7.0</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -11884,7 +12071,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.6.0',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.7.0',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -12151,7 +12338,7 @@
       {
         id: 'whatsnew',
         keys: [/what.s new|version|changelog|5\.0|v5/i],
-        answer: () => 'Version 5.6.0 keeps the screen awake while it speaks, adds a share button and fixes Stop, and adds a three-step text size, an offline banner that appears when the device loses its connection, a save button for the reader transcript, and the keyboard help you are reading now. Version 5.4.x made the chosen language the spoken language: voices are resolved per language and never cached empty, Android is left to choose the voice from the language tag, interrupted speech starts on the next tick, a swallowed sentence is retried once, and a speech check reports exactly which voice is in use. Version 5.3.0 added the section list you can open from the header (or with N) and the Sectors panel, which reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities. Version 5.2.0 gave every panel one design language, with light, high-contrast and forced-colours variants. Version 5.1.0 added the twelve-stop audio tour, voice chat with a typed fallback, My Place, nine lessons, the Signal & Orbit game and the privacy step. Version 5.0.0 removed the old event branding, added this panel with an offline assistant plus an optional live model, added the push relay with polling fallback, and deleted every fabricated value. See CHANGELOG.md for the detail.'
+        answer: () => 'Version 5.7.0 adds section 14, which computes an orbit, the phase of the Moon, a heat index and an air-quality index from published constants and shows the substitution for each. Version 5.6.0 keeps the screen awake while it speaks, adds a share button and fixes Stop, and adds a three-step text size, an offline banner that appears when the device loses its connection, a save button for the reader transcript, and the keyboard help you are reading now. Version 5.4.x made the chosen language the spoken language: voices are resolved per language and never cached empty, Android is left to choose the voice from the language tag, interrupted speech starts on the next tick, a swallowed sentence is retried once, and a speech check reports exactly which voice is in use. Version 5.3.0 added the section list you can open from the header (or with N) and the Sectors panel, which reads one coordinate for agriculture, water, energy, air, coasts, fire weather and cities. Version 5.2.0 gave every panel one design language, with light, high-contrast and forced-colours variants. Version 5.1.0 added the twelve-stop audio tour, voice chat with a typed fallback, My Place, nine lessons, the Signal & Orbit game and the privacy step. Version 5.0.0 removed the old event branding, added this panel with an offline assistant plus an optional live model, added the push relay with polling fallback, and deleted every fabricated value. See CHANGELOG.md for the detail.'
       },
       {
         id: 'listen',
@@ -13737,7 +13924,7 @@
       if (outEl) outEl.textContent = lastText;
     }
 
-    /* The reader follows the same 13 destinations as the drawer, so "open 11"
+    /* The reader follows the same 14 destinations as the drawer, so "open 11"
        and "where am I" agree with the numbering people see and hear. */
     function entries() {
       const out = [];
@@ -14121,6 +14308,240 @@
   })();
   window.msbCommands = Commands;
 
+  // ---------------------------------------------------------------- §14 orbits, sunlight, arithmetic
+  /* Every number this module prints is computed here from published constants
+     and the clock. It fetches nothing. Where a formula is an approximation the
+     detail block says so, in the same place as the result. */
+  const How = (() => {
+    const $ = (id) => document.getElementById(id);
+    const R_EARTH = 6371.0;           // km, volumetric mean radius (IUGG)
+    const MU = 398600.4418;           // km^3 / s^2, Earth's standard gravitational parameter
+    const DEG = Math.PI / 180;
+    const SYNODIC = 29.530588853;     // days, mean synodic month
+    const NEW_MOON_2000 = Date.UTC(2000, 0, 6, 18, 14);  // a known new moon
+
+    const fmtNum = (v, dp) => Number(v).toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const say = (text) => { const e = $('srStatus'); if (e) e.textContent = text; };
+
+    /** Kepler's third law for a circular orbit — and its limits. */
+    function orbit(h) {
+      const a = R_EARTH + h;
+      const period = 2 * Math.PI * Math.sqrt(Math.pow(a, 3) / MU);   // seconds
+      const speed = Math.sqrt(MU / a);                                // km/s
+      const revs = 86400 / period;
+      const horizon = R_EARTH * Math.acos(R_EARTH / a);               // km along the surface
+      let band = 'low Earth orbit';
+      if (h >= 35000) band = 'geostationary belt';
+      else if (h >= 2000) band = 'medium Earth orbit';
+      let known = 'Earth observation and imaging (Sentinel-2 ≈ 786 km, Landsat ≈ 705 km)';
+      if (h < 450) known = 'crewed and cargo flights (the ISS ≈ 400–420 km)';
+      else if (h >= 450 && h < 1200) known = 'imaging swarms and broadband constellations (Starlink ≈ 550 km)';
+      else if (h >= 1200 && h < 2000) known = 'almost empty: the inner Van Allen belt makes this band hostile to electronics';
+      else if (h >= 19000 && h < 21000) known = 'navigation constellations (GPS ≈ 20 200 km, Galileo ≈ 23 200 km)';
+      else if (h >= 21000 && h < 35000) known = 'some navigation and communications; radiation and 12-hour orbits';
+      else if (h >= 35000) known = 'weather and communications satellites that hold one spot';
+      return {
+        h, a, period, speed, revs, horizon, band, known,
+        work: 'a = R + h = ' + fmtNum(R_EARTH, 0) + ' + ' + fmtNum(h, 0) + ' = ' + fmtNum(a, 0) + ' km\n'
+          + 'T = 2π √(a³ / μ) = 2π √(' + fmtNum(Math.pow(a, 3) / 1e12, 3) + '×10¹² / ' + MU + ')'
+          + ' = ' + fmtNum(period / 60, 1) + ' min\n'
+          + 'v = √(μ / a) = ' + fmtNum(speed, 2) + ' km/s\n'
+          + 'laps per day = 86 400 / T = ' + fmtNum(revs, 2) + '\n'
+          + 'ground radius = R · arccos(R / a) = ' + fmtNum(horizon, 0) + ' km\n'
+          + 'Circular orbit, point mass, no drag, no J2, no Sun or Moon.'
+      };
+    }
+
+    /** Moon phase from the mean synodic month, plus the next new and full moons. */
+    function moon(at) {
+      const d = at || new Date();
+      const days = (d.getTime() - NEW_MOON_2000) / 86400000;
+      let phase = (days / SYNODIC) % 1;
+      if (phase < 0) phase += 1;
+      const illum = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+      const names = ['new', 'waxing crescent', 'first quarter', 'waxing gibbous',
+        'full', 'waning gibbous', 'last quarter', 'waning crescent'];
+      const until = (target) => {
+        const delta = ((target - phase) % 1 + 1) % 1;
+        return delta * SYNODIC;
+      };
+      const nextNew = until(0);
+      const nextFull = until(0.5);
+      return {
+        phase, illum,
+        name: names[Math.round(phase * 8) % 8],
+        age: phase * SYNODIC,
+        nextNew, nextFull,
+        nextNewDate: new Date(d.getTime() + nextNew * 86400000),
+        nextFullDate: new Date(d.getTime() + nextFull * 86400000)
+      };
+    }
+
+    /** NWS heat index (Rothfusz regression + the two official adjustments). */
+    function heatIndex(tC, rh) {
+      const T = tC * 9 / 5 + 32;
+      const simple = 0.5 * (T + 61 + (T - 68) * 1.2 + rh * 0.094);
+      let hi = simple;
+      let adjusted = 'none';
+      if (simple >= 80) {
+        hi = -42.379 + 2.04901523 * T + 10.14333127 * rh - 0.22475541 * T * rh
+          - 0.00683783 * T * T - 0.05481717 * rh * rh + 0.00122874 * T * T * rh
+          + 0.00085282 * T * rh * rh - 0.00000199 * T * T * rh * rh;
+        if (rh < 13 && T >= 80 && T <= 112) {
+          hi -= ((13 - rh) / 4) * Math.sqrt((17 - Math.abs(T - 95)) / 17);
+          adjusted = 'dry-air correction applied';
+        } else if (rh > 85 && T >= 80 && T <= 87) {
+          hi += ((rh - 85) / 10) * ((87 - T) / 5);
+          adjusted = 'very humid correction applied';
+        }
+      }
+      return { c: (hi - 32) * 5 / 9, f: hi, simple, usedSimple: simple < 80, adjusted };
+    }
+
+    const HI_BANDS = [
+      [27, 'comfortable'], [32, 'caution'], [41, 'extreme caution'], [54, 'danger'], [Infinity, 'extreme danger']
+    ];
+
+    /** US EPA AQI from a PM2.5 concentration, with the breakpoints shown. */
+    const PM_BREAKS = [
+      [0, 12.0, 0, 50, 'good'], [12.1, 35.4, 51, 100, 'moderate'],
+      [35.5, 55.4, 101, 150, 'unhealthy for sensitive groups'], [55.5, 150.4, 151, 200, 'unhealthy'],
+      [150.5, 250.4, 201, 300, 'very unhealthy'], [250.5, 500.4, 301, 500, 'hazardous']
+    ];
+
+    function aqiFromPm(pm) {
+      const value = Math.max(0, Number(pm) || 0);
+      for (let i = 0; i < PM_BREAKS.length; i += 1) {
+        const row = PM_BREAKS[i];
+        if (value <= row[1]) {
+          const aqi = Math.round(((row[3] - row[2]) / (row[1] - row[0])) * (value - row[0]) + row[2]);
+          return { aqi, band: row[4], cLo: row[0], cHi: row[1], iLo: row[2], iHi: row[3] };
+        }
+      }
+      return { aqi: 500, band: 'hazardous', cLo: 250.5, cHi: 500.4, iLo: 301, iHi: 500 };
+    }
+
+    /* ---- rendering ---- */
+
+    function paintOrbit() {
+      const input = $('orbitAlt');
+      if (!input) return;
+      const h = Number(input.value);
+      const o = orbit(h);
+      const out = $('orbitAltOut');
+      if (out) out.textContent = fmtNum(h, 0) + ' km';
+      const per = o.period < 7200
+        ? fmtNum(o.period / 60, 1) + ' min'
+        : fmtNum(Math.floor(o.period / 3600), 0) + ' h ' + fmtNum((o.period % 3600) / 60, 0) + ' min';
+      const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+      set('orbitBand', o.band);
+      set('orbitPeriod', per);
+      set('orbitSpeed', fmtNum(o.speed, 2) + ' km/s');
+      set('orbitRevs', fmtNum(o.revs, 2) + ' per day');
+      set('orbitHorizon', fmtNum(o.horizon, 0) + ' km');
+      set('orbitKnown', o.known);
+      set('orbitWork', o.work);
+      return o;
+    }
+
+    function paintMoon() {
+      const m = moon(new Date());
+      const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+      const dd = (date) => date.toISOString().slice(0, 10);
+      set('howMoonPhase', m.name);
+      set('howMoonIllum', fmtNum(m.illum * 100, 0) + ' %');
+      set('howMoonAge', fmtNum(m.age, 1) + ' of ' + fmtNum(SYNODIC, 1) + ' days');
+      set('howMoonNextNew', dd(m.nextNewDate) + ' · in ' + fmtNum(m.nextNew, 1) + ' d');
+      set('howMoonNextFull', dd(m.nextFullDate) + ' · in ' + fmtNum(m.nextFull, 1) + ' d');
+      const note = $('moonNote');
+      if (note) {
+        note.textContent = 'Computed from the mean 29.5306-day synodic month counted from a known new moon'
+          + ' (2000-01-06 18:14 UTC). Real phases drift by up to about half a day from the mean, because the'
+          + ' Moon\'s orbit is elliptical and the Sun pulls on it — so these dates are good to name the phase,'
+          + ' not to plan an eclipse. The Sun\'s own position, elevation and day length are computed in section 8.';
+      }
+      return m;
+    }
+
+    function paintMath() {
+      const tEl = $('mathTemp');
+      const rhEl = $('mathRh');
+      const pmEl = $('mathPm');
+      if (!tEl || !rhEl || !pmEl) return;
+      const t = Number(tEl.value);
+      const rh = Number(rhEl.value);
+      const pm = Number(pmEl.value);
+      const hi = heatIndex(t, rh);
+      const band = HI_BANDS.find((row) => hi.c < row[0])[1];
+      const set = (id, text) => { const e = $(id); if (e) e.textContent = text; };
+      if ($('mathTempOut')) $('mathTempOut').textContent = t + ' °C';
+      if ($('mathRhOut')) $('mathRhOut').textContent = rh + ' %';
+      if ($('mathPmOut')) $('mathPmOut').textContent = pm + ' µg/m³';
+      set('mathHi', fmtNum(hi.c, 1) + ' °C');
+      set('mathHiBand', band);
+      set('mathHiWork',
+        'T = ' + t + ' °C = ' + fmtNum(t * 9 / 5 + 32, 1) + ' °F,  RH = ' + rh + ' %\n'
+        + (hi.usedSimple
+          ? 'below 80 °F the NWS uses the simple form:\nHI = 0.5 · (T + 61 + (T − 68) · 1.2 + RH · 0.094)'
+          : 'HI = −42.379 + 2.04901523·T + 10.14333127·RH − 0.22475541·T·RH\n'
+            + '     − 0.00683783·T² − 0.05481717·RH² + 0.00122874·T²·RH\n'
+            + '     + 0.00085282·T·RH² − 0.00000199·T²·RH²')
+        + '\n= ' + fmtNum(hi.f, 1) + ' °F = ' + fmtNum(hi.c, 1) + ' °C'
+        + (hi.adjusted !== 'none' ? '\n(' + hi.adjusted + ')' : '')
+        + '\nValid for shade and light wind. In sun or still air it reads low; it is not a wet-bulb temperature.');
+
+      const a = aqiFromPm(pm);
+      set('mathAqi', String(a.aqi));
+      set('mathAqiBand', a.band);
+      set('mathAqiWork',
+        'PM2.5 ' + pm + ' µg/m³ falls in the breakpoint ' + a.cLo + '–' + a.cHi + ' → AQI ' + a.iLo + '–' + a.iHi + '\n'
+        + 'AQI = (' + a.iHi + ' − ' + a.iLo + ') / (' + a.cHi + ' − ' + a.cLo + ') · (PM − ' + a.cLo + ') + ' + a.iLo
+        + '\n    = ' + fmtNum((a.iHi - a.iLo) / (a.cHi - a.cLo), 3) + ' · (' + pm + ' − ' + a.cLo + ') + ' + a.iLo
+        + ' = ' + a.aqi + '\n'
+        + 'This is the US EPA scale, by definition a piecewise linear index. WHO guideline values and the Indian'
+        + ' CPCB index use different breakpoints, so the same air can carry a different number.');
+      return { hi, aqi: a };
+    }
+
+    function refresh() {
+      const o = paintOrbit();
+      const m = paintMoon();
+      const math = paintMath();
+      return { orbit: o, moon: m, math: math };
+    }
+
+    const orbitEl = $('orbitAlt');
+    if (orbitEl) orbitEl.addEventListener('input', paintOrbit);
+    const tEl = $('mathTemp');
+    const rhEl = $('mathRh');
+    const pmEl = $('mathPm');
+    if (tEl) tEl.addEventListener('input', paintMath);
+    if (rhEl) rhEl.addEventListener('input', paintMath);
+    if (pmEl) pmEl.addEventListener('input', paintMath);
+    const recompute = $('skyRecompute');
+    if (recompute) recompute.addEventListener('click', () => {
+      paintMoon();
+      say('Moon phase and dates recomputed from the clock.');
+    });
+    const readBtn = $('howRead');
+    if (readBtn) readBtn.addEventListener('click', () => {
+      if (!window.msbReader) return;
+      window.msbReader.pin($('howPanel'));
+      window.msbReader.read();
+    });
+    const stopBtn = $('howStop');
+    if (stopBtn) stopBtn.addEventListener('click', () => {
+      if (window.msbVoice) window.msbVoice.stop();
+      if (window.msbReader) window.msbReader.stop();
+    });
+
+    refresh();
+    const tick = setInterval(paintMoon, 60000);
+
+    return { orbit, moon, heatIndex, aqi: aqiFromPm, refresh, paintMoon, paintMath, paintOrbit };
+  })();
+  window.msbHow = How;
+
   // ---------------------------------------------------------------- boot
   function init() {
     buildStaticAssets();
@@ -14215,7 +14636,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.6.0',
+    version: '5.7.0',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),
