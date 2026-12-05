@@ -6,7 +6,7 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.3.0** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.4.0** · works in a normal browser · no account, no installation, no tracking.
 
 One build, one identity: an **open-source Earth science project** by MSB Creative Studios. There is no event
 badge, no second variant and no runtime brand switch to explain — `index.html` is the whole app.
@@ -306,11 +306,20 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
 - The **🌐 LANG** menu (header) and the **🌐 LIVE 20-LANG** pill bar switch the interface between **20 languages**:
   English, தமிழ், हिन्दी, ಕನ್ನಡ, తెలుగు, മലയാളം, বাংলা, मराठी, ગુજરાતી, اردو, ਪੰਜਾਬੀ, 한국어, Español, Français,
   Deutsch, 中文, 日本語, العربية, Português and Русский. Arabic and Urdu switch the page to right-to-left.
-- **What is actually translated** (87 keys × 20 languages): the brand subtitle, Auto tour / Record, the whole
-  Command Center, panel titles and their primary buttons for panels 1–9, and the footer hint.
-  **What is not:** body copy, card descriptions, tooltips, status messages and error text. Numbers and units
-  stay in English on purpose, so a value is never misread. The audio guide, the lessons, the game and the
-  privacy dialog are written in English only for now — they are the next translation batch.
+- **Choosing a language changes the voice, not just the labels.** The language you pick is spoken back to you as
+  a confirmation sentence in that language, and the app resolves a matching `speechSynthesis` voice for it —
+  switching to தமிழ் says *தமிழ் தேர்ந்தெடுக்கப்பட்டது* in Tamil. Pick a specific voice in the guide, or leave it
+  on *Automatic — best match for `<tag>`*. English content is still tagged English so it is read with an
+  English voice rather than being mangled by a Tamil one.
+- **What is actually translated** (100 keys × 20 languages): the brand subtitle, Auto tour / Record, the whole
+  Command Center, panel titles and their primary buttons for panels 1–9, the footer hint, the section drawer
+  (title, hint and every numbered destination), and the reader's own words (*read this*, *stop*, *where am I*,
+  and the "no voice installed" note).
+  **What is not:** body copy, card descriptions, tooltips, status messages and error text — long-form
+  scientific text exists in English only, and the app says so in your language before reading it. Numbers and
+  units stay in English on purpose, so a value is never misread.
+- **If your device has no voice for a language, the app tells you** — on screen and in the guide's status line —
+  instead of silently reading your language with an English voice. Nothing is claimed that the device cannot do.
 - The document `lang` attribute follows the interface language, so a screen reader pronounces Tamil as Tamil.
 - Everything works by keyboard. Press **H** for the full list. Every "click to hear" chart is a real button:
   focus it and press Enter or Space.
@@ -318,13 +327,24 @@ the layer, and the light / high-contrast / reduced-motion / forced-colours varia
   stream itself is not a live region, so a refresh does not read fourteen cards aloud.
 - There is a daylight theme, a high-contrast mode, reduced-motion support and large touch targets.
 
-- **For blind and low-vision use**, the audio guide, the assistant's spoken replies and the tour all work without
-  looking at the page; the game accepts <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Enter</kbd> once focus is inside it, and
-  reads each question and each explanation aloud on request.
+- **Read the screen — every section, spoken on demand (section 0, third card).** *Read this section aloud* reads
+  the section you are on, straight from the live DOM, so a value that refreshed a second ago is the value you
+  hear. *Where am I?* reports the position by the number the app shows (*11 / 13 — 11 · Sectors*). Every word
+  spoken is also written into the card's transcript, so the accessibility contract holds both ways. The same
+  works from the keyboard: <kbd>E</kbd> read, <kbd>W</kbd> where, <kbd>Esc</kbd> stop, <kbd>N</kbd> the list.
+- **Spoken and typed commands reach every section.** Say or type *read this*, *where am I*, *next*, *back*,
+  *stop*, *help*, or *open 11* — a bare number works too. Numbers match the number the drawer shows, so *11*
+  means Sectors even though it is the tenth row. Anything that is not a command is answered by the assistant
+  and read back, so one microphone button does both jobs.
+- **For blind and low-vision use**, the audio guide, the assistant's spoken replies, the reader and the tour all
+  work without looking at the page; the game accepts <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Enter</kbd> once focus is
+  inside it, and reads each question and each explanation aloud on request.
 
 **Handy keys:** <kbd>Space</kbd> play/pause · <kbd>1</kbd>–<kbd>4</kbd> scenes · <kbd>V</kbd> globe/flat ·
 <kbd>R</kbd> reset scan · <kbd>D</kbd> sound character · <kbd>S</kbd> scale · <kbd>T</kbd> auto tour ·
-<kbd>O</kbd> auto-orbit · <kbd>L</kbd> theme · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help · <kbd>N</kbd> section list.
+<kbd>O</kbd> auto-orbit · <kbd>L</kbd> theme · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help ·
+<kbd>N</kbd> section list · <kbd>E</kbd> read this section · <kbd>W</kbd> where am I ·
+<kbd>Esc</kbd> close the list / stop the voice.
 
 ---
 
@@ -365,7 +385,7 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ## For developers
 
-The app is one self-contained file, `index.html` (about 776 kB), with **no build step and no dependencies for
+The app is one self-contained file, `index.html` (about 809 kB), with **no build step and no dependencies for
 the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
 
 | File | What it is |

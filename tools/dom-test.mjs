@@ -77,6 +77,27 @@ function shims(window) {
     try {
       window.localStorage.setItem('msb.consent.v1', JSON.stringify({ decision: 'accept', at: new Date().toISOString(), version: 1 }));
     } catch (err) { /* storage disabled */ }
+    /* jsdom has no speech engine. A recording stand-in lets the test assert the
+       language and voice the app *requests* — which is exactly the bug being
+       fixed (labels translated, voice stayed English). */
+    window.__spoken = [];
+    window.SpeechSynthesisUtterance = class FakeUtterance {
+      constructor(text) { this.text = text; this.lang = ''; this.voice = null; this.rate = 1; this.pitch = 1; }
+    };
+    window.speechSynthesis = {
+      getVoices: () => [
+        { name: 'Alex', lang: 'en-US', default: true, localService: true },
+        { name: 'Google தமிழ்', lang: 'ta-IN', default: false, localService: false },
+        { name: 'Lekha', lang: 'hi-IN', default: false, localService: true }
+      ],
+      speak(u) {
+        window.__spoken.push(u);
+        if (u.onstart) u.onstart();
+        Promise.resolve().then(() => { if (u.onend) u.onend(); });
+      },
+      cancel() {}, pause() {}, resume() {},
+      addEventListener() {}, removeEventListener() {}
+    };
     window.scrollTo = () => {};
     window.HTMLElement.prototype.scrollIntoView = () => {};
   }
@@ -104,7 +125,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.3.0', 'version reported as 5.3.0');
+  check(win.MSB_EARTH_VIEW.version === '5.4.0', 'version reported as 5.4.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -119,7 +140,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.3.0', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.4.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -171,7 +192,7 @@ const es = win.__es && win.__es.last;
 check(!!es, 'page opens the push stream on load (' + (es ? es.url : 'none') + ')');
 if (es) {
   check(/\/api\/stream$/.test(es.url), 'stream URL points at the relay endpoint');
-  es.emit('hello', { serverTime: Date.now(), version: '5.3.0', sources: ['usgs', 'eonet', 'iss', 'swpc'] });
+  es.emit('hello', { serverTime: Date.now(), version: '5.4.0', sources: ['usgs', 'eonet', 'iss', 'swpc'] });
   es.emit('snapshot', { sources: {
     usgs: { source: 'usgs', ok: true, fetchedAt: Date.now(), stale: false, data: { features: [
       { id: 'q1', properties: { mag: 6.4, place: 'Test Trench', time: Date.now(), url: 'https://earthquake.usgs.gov/' }, geometry: { coordinates: [100, -10, 30] } },
@@ -232,8 +253,10 @@ check(/correct|not quite/i.test(doc.getElementById('gameFeedback').textContent),
 check(doc.querySelectorAll('#gameOpts .game-opt.correct').length === 1, 'the right option is marked after answering');
 check(!doc.getElementById('gameNext').hidden, 'next button appears after answering');
 
-// Speech: jsdom has no speech engine, so every path must take the honest fallback
-check(win.msbVoice && win.msbVoice.supported === false, 'voice reports itself unsupported in jsdom');
+// Speech: jsdom has no engine, so the test installs a recording one (above).
+// What matters here is that the module reports what it actually has.
+check(!!win.msbVoice && win.msbVoice.supported === true, 'the voice module detects the engine it is given');
+check(win.msbVoice.hasVoiceFor('en-US') === true, 'voice availability is answered per language');
 const micBtn = doc.getElementById('micBtn');
 check(!micBtn || micBtn.disabled === true, 'microphone button is disabled when there is no recogniser');
 let tourThrew = false;
@@ -276,6 +299,90 @@ check(/unavailable/.test(doc.getElementById('sec_agriGdd').textContent),
 check(/unavailable/.test(doc.getElementById('sec_waterEt0').textContent), 'a failed weather call marks every dependent card');
 check(/Open-Meteo did not answer/.test(doc.getElementById('sec_agriGddAt').textContent), 'the card says why it is empty');
 check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus').textContent), 'the panel explains the failure');
+
+// --- the chosen language is the spoken language (the reported bug)
+{
+  const select = doc.getElementById('langSelect');
+  const change = (code) => { select.value = code; select.dispatchEvent(new win.Event('change', { bubbles: true })); };
+  const lastUtterance = () => win.__spoken[win.__spoken.length - 1];
+
+  change('en');
+  win.__spoken.length = 0;
+  win.msbVoice.speak('English sentence.');
+  await wait(40);
+  check(!!lastUtterance() && lastUtterance().lang === 'en', 'English speech is tagged en (' + (lastUtterance() || {}).lang + ')');
+
+  win.__spoken.length = 0;
+  change('ta');
+  await wait(40);
+  const confirmU = win.__spoken.find((u) => u.lang === 'ta-IN');
+  check(!!confirmU, 'changing language confirms it aloud in that language');
+  check(!!confirmU && /தேர்ந்தெடுக்கப்பட்டது/.test(confirmU.text), 'the confirmation sentence is the translated one');
+  check(doc.getElementById('navTitleText').textContent === 'பிரிவுகள்', 'the drawer title is translated (' + doc.getElementById('navTitleText').textContent + ')');
+  check(/துறைகள்/.test(doc.querySelector('[data-i18n="secSectors"]').textContent), 'the Sectors link is translated and keeps its number');
+  check(win.msbVoice.lang() === 'ta-IN', 'the module reports the selected language tag (' + win.msbVoice.lang() + ')');
+  win.__spoken.length = 0;
+  win.msbVoice.speak('வணக்கம்.', { lang: win.msbVoice.tag() });
+  await wait(40);
+  const taU = lastUtterance();
+  check(!!taU && taU.lang === 'ta-IN', 'a Tamil interface speaks with the Tamil tag (' + (taU || {}).lang + ')');
+  check(!!taU && taU.voice && taU.voice.lang === 'ta-IN', 'and picks the Tamil voice, not the English default (' + ((taU || {}).voice || {}).name + ')');
+  // The old bug: the first resolved voice stuck forever, so this stayed English.
+  win.__spoken.length = 0;
+  win.msbVoice.speak('Plain content stays English.');
+  await wait(40);
+  const contentU = lastUtterance();
+  check(!!contentU && contentU.lang === 'en' && contentU.voice && contentU.voice.lang === 'en-US',
+    'English content is read by the English voice even while the interface is Tamil');
+
+  // English body text read while the interface is Tamil: preamble in Tamil, body in English.
+  win.__spoken.length = 0;
+  win.msbReader.read();
+  await wait(60);
+  const first = win.__spoken[0];
+  const second = win.__spoken[1];
+  check(!!first && first.lang === 'ta-IN' && !!second && second.lang === 'en',
+    'a translated preamble introduces English content (' + (first || {}).lang + ' → ' + (second || {}).lang + ')');
+  check(!!first && /ஆங்கிலத்தில்/.test(first.text), 'the preamble is in the chosen language');
+  check(win.msbVoice.hasVoiceFor('ta-IN') === true && win.msbVoice.hasVoiceFor('de-DE') === false,
+    'missing voices are reported honestly instead of pretending');
+
+  change('en');
+}
+
+// --- reach every section and hear it, by keyboard, by command, by voice
+{
+  const out = () => doc.getElementById('readerOut').textContent;
+  check(win.msbCommands.count() === 13, 'the command layer knows all 13 sections (' + win.msbCommands.count() + ')');
+  check(win.msbCommands.run('11') === true, 'a bare number opens its section');
+  check(/Opened/.test(out()) && /Sectors/.test(out()), 'the jump is confirmed on screen as well as aloud');
+  check(win.msbCommands.run('where am i') === true, '"where am i" is a command');
+  check(/11 \/ 13/.test(out()), 'it reports the position by the number the app shows (' + out().split('\n')[0] + ')');
+  win.__spoken.length = 0;
+  check(win.msbCommands.run('read this') === true, '"read this" is a command');
+  await wait(60);
+  check(out().length > 200, 'it reads a real transcript (' + out().length + ' chars)');
+  check(/Sectors|Agriculture|Irrigation/.test(out()), 'the transcript is the section you are on, not a neighbour');
+  check(win.__spoken.length > 0 && win.__spoken.some((u) => u.lang === 'en'), 'the transcript is actually spoken');
+  check(win.msbCommands.run('open 99') === false, 'an impossible section is not a command (it becomes a question)');
+  check(win.msbCommands.run('what is Kp right now') === false, 'a science question is not swallowed by the command layer');
+  check(win.msbCommands.run('stop') === true && /stopped/.test(out()), '"stop" halts and is confirmed in text');
+
+  const typed = doc.getElementById('cmdInput');
+  typed.value = '12';
+  typed.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  check(/Opened/.test(out()) && /Learn/.test(out()), 'a typed command works like a spoken one');
+
+  const before = out();
+  doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'w', bubbles: true }));
+  check(out() !== before && /13/.test(out()), 'the W key says where you are (' + out().split('\n')[0] + ')');
+  doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'e', bubbles: true }));
+  check(out().length > 60, 'the E key reads the screen');
+  doc.getElementById('readSectionBtn').click();
+  check(out().length > 60, 'the read button does the same thing');
+  check(doc.getElementById('readSectionBtn').getAttribute('aria-keyshortcuts') === 'E', 'the read button advertises its shortcut');
+  check(!/\bundefined\b/.test(out()), 'the reader never prints undefined');
+}
 
 await wait(300);
 const fatal = errors.filter((e) => !/not implemented|Could not parse CSS|getContext|WebGL|AudioContext|Not implemented/i.test(e));

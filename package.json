@@ -1,6 +1,6 @@
 {
   "name": "msb-earth-view",
-  "version": "5.3.0",
+  "version": "5.4.0",
   "private": true,
   "description": "MSB Earth View — The Earth Information Jukebox. Single-file NASA Earth sonification app with a real-time push relay and an on-device science assistant.",
   "type": "module",
