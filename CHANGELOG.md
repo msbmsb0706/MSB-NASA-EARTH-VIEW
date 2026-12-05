@@ -2,6 +2,39 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.4.0] — 2026-12-05
+
+### Fixed
+- **Choosing a language now changes the spoken language.** `applyLang()` only rewrote text; the first resolved
+  `SpeechSynthesisVoice` was cached forever, so a Tamil interface still spoke English. Voices are now resolved
+  per language tag (`pickVoice(tag)`), an explicit pick in the voice list still wins, and the utterance carries
+  the language of the text it is reading. `msbVoice.setLang()` re-resolves on every language change.
+- **Honest about missing voices.** If the device has no voice for the chosen language, the guide says so on
+  screen (and in the status line) rather than reading Tamil with an English voice. `msbVoice.hasVoiceFor(tag)`.
+- **English content read in a translated interface.** A translated sentence says the detailed content is in
+  English, then the content is read with an English voice (two utterances, correct tag on each). UI text is
+  spoken in the chosen language where a translation exists.
+- A stalled speech queue (a browser that never fires `onend`) no longer blocks every later sentence.
+
+### Added
+- **Read the screen (section 0, third card).** *Read this section aloud*, *Where am I?*, *Stop* and *Every
+  section*, plus a typed command box and a transcript `#readerOut` (`aria-live`) of everything spoken. The text
+  is extracted from the live DOM when you ask, so refreshes are heard as they land; the reader follows the same
+  thirteen destinations as the drawer.
+- **Spoken and typed commands** (`window.msbCommands`): *read this*, *where am I*, *next*, *back*, *stop*,
+  *help*, *open 11*, or a bare number. Numbers match the number the drawer displays, so *11* is Sectors even
+  though it is the tenth row; an unrecognised sentence falls through to the assistant unchanged.
+- **Keyboard route to the reader**: <kbd>E</kbd> read, <kbd>W</kbd> where, <kbd>Esc</kbd> stop — chosen to
+  avoid the keys the sonification stage already owns.
+- **13 new interface strings × 20 languages** (drawer title and hint, the five numbered destinations, reader
+  labels, the "content is in English" and "no voice installed" notes) — 100 keys total, parity-checked.
+- `window.msbReader` (`read`, `where`, `stop`, `note`, `pin`, `last`) and `window.msbI18n`.
+
+### Changed
+- Speech and the new strings are covered by `tools/dom-test.mjs`: a recording `speechSynthesis` stub asserts the
+  *requested* language and voice, the Tamil preamble → English body pair, position reporting, transcript
+  content and that a science question is not swallowed by the command layer.
+
 ## [5.3.0] — 2026-12-05
 
 ### Added
