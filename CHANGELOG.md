@@ -1,6 +1,105 @@
 # Changelog
 
-All notable changes to MSB NASA EARTH VIEW.
+All notable changes to MSB Earth View (formerly MSB NASA Earth View).
+
+## [5.1.0] — 2026-12-05
+
+Everything in this release is self-hosted: no third-party accounts, no hosted backend, no analytics. The only
+outbound requests are the public data APIs the live panels already needed, and they are now gated by consent.
+
+### Added
+- **Audio guide and 12-stop tour (section: audio guide).** A spoken walkthrough of the whole page with a stop
+  list that is also on screen, per-stop highlighting, adjustable rate and voice, pause/resume/stop, and a
+  keyboard shortcut. Every spoken sentence also exists as text.
+- **Real-time voice chat.** Push-to-talk with live interim transcript, spoken replies sentence by sentence as
+  they are generated, and a typed fallback whenever the browser has no speech engine — the mic button says why
+  it is disabled rather than failing silently. Auto-speak and voice choice are remembered locally.
+- **Section 10 · My Place.** High-accuracy geolocation (or typed coordinates), six-decimal latitude/longitude,
+  accuracy and altitude, reverse-geocoded place name, local AQI, temperature, wind, sun elevation and azimuth,
+  day length, magnetic dip and field strength, equatorial distance and the next ISS pass — with **the arrival
+  time of every single value** printed beside it. Watch mode updates while the page is open; a copy button and a
+  "speak my place" summary are included.
+- **Section 11 · Learn.** Nine short lessons, each anchored to a number: Rayleigh scattering, Kepler's third law
+  for the ISS, the CO₂ forcing formula, Earth's energy budget, seismic shadow zones, sonification as an
+  instrument, ice–albedo feedback, aurora and Kp, and why satellites carry many spectral bands. Each lesson reads
+  aloud and can spotlight the panel it refers to.
+- **Section 12 · Signal & Orbit.** A game with four levels — Explorer, Technician, Engineer, Scientist — 48
+  questions in total, five per round, every answer explained, keyboard play (1–4, Enter), spoken questions and
+  feedback, per-level best scores kept locally, and a "teacher mode" that unlocks all levels.
+- **Privacy & terms with an explicit agreement.** A first-run dialog lists exactly what leaves the browser, what
+  stays on the device, what the microphone and speech engines do, and what the project never does. A single
+  fetch gate in `<head>` blocks **all** network access until the visitor ticks the box and agrees; declining
+  keeps the sonification, demo scenes, own media, tour, lessons and game working, with live panels honestly
+  saying "unavailable". The decision, its timestamp and the terms version are stored locally and can be revoked
+  from the footer.
+
+### Changed
+- The assistant now speaks its answers as they stream in, sentences buffered so long replies start talking
+  immediately, and remembers the last answer for "repeat".
+- `neutral.html` regenerated; version 5.1.0 across the footer, diagnostics hook, package and relay.
+
+### Tests
+- `tools/dom-test.mjs` seeds a consent record for the push run and adds a separate run with **no** decision that
+  asserts no EventSource is opened, `fetch` rejects with an honest reason, the dialog opens, and boot raises no
+  uncaught errors.
+
+## [5.0.0] — 2026-12-05
+
+### Added
+- **Section 9 — Science & Technology.** 9.1 shows the live signals the assistant is grounded on (transport, Kp,
+  largest quake, open EONET events, AQI, ISS) with the real arrival time of each and a "copy JSON context" button.
+- **9.2 "Ask the Earth" assistant.** An intent-matched knowledge base of ~25 topics ships inside the file and is
+  grounded on the on-screen readings, so it works offline with no key. An optional live model (OpenAI-compatible,
+  Google Gemini or Anthropic) streams answers using the reader's own key, with the current readings as context.
+  The key is memory-only unless "Remember" is ticked, is cleared after saving, and is never written into the DOM.
+- **Real-time push.** `server/relay.mjs` polls each upstream once and fans changes out over Server-Sent Events
+  (`/api/stream`), with `/api/state` and `/api/health` for debugging. The page stops polling whatever is being
+  pushed, and the transport badge reads PUSH, POLL or STALE — never PUSH while polling.
+- **Two published variants from one engine.** `index.html` (InnoData Hackathon 2026) and the generated
+  `neutral.html` (no event framing), selected by `data-brand`, overridable with `?brand=`.
+- **Tooling and tests (zero runtime dependencies).** `tools/check.mjs` (script parsing, id references, i18n key
+  parity, branding, version drift), `tools/smoke.mjs` (relay + SSE end-to-end), `tools/dom-test.mjs` (boots the
+  page in jsdom with the network disabled and exercises the assistant), `tools/make-variant.mjs`.
+  `npm test` runs all of it.
+- `.nojekyll`, `404.html`, `.gitignore` and `package.json` scripts for local development.
+
+### Changed
+- **Event branding removed** from the app, metadata, README and the lite build. Data-provider credit (NASA, NOAA,
+  JMA, USGS, ESA, Open-Meteo) is unchanged and still required. Historical entries below keep their original
+  wording.
+- **Record now captures video as well as sound** — the stage canvas and the audio graph are recorded into one
+  `.webm`, so the help text and the feature finally match. Audio-only fallback is announced when a browser will
+  not capture the canvas.
+- **Version 5.0.0** in the footer, the diagnostics hook and the README, with a check that keeps them in sync.
+
+### Fixed
+- **Invented data removed everywhere.** The seeded "Live · EONET" wildfires and "14m ago · USGS" earthquakes,
+  the random-walk sparklines, the random throughput figure, the fabricated solar-wind/Kp/dst "visual baseline",
+  the made-up 24-point Kp curve, the placeholder air-quality numbers and the crude ISS fallback labelled "live".
+  Missing feeds now read `unavailable` with the reason and the last good time; gauges and sparklines start empty.
+- **Air quality maths.** US EPA PM2.5 breakpoints replace `pm25 × 4` (which overstated everything above
+  ~12 µg/m³ and put readings in the wrong colour band), and the hourly sample is selected by the *location's*
+  local time instead of the visitor's clock.
+- **CSV export.** The climate CSV no longer writes CO2 rows under an anomaly header; both datasets share a tidy
+  `dataset,year,value,unit,source` shape.
+- **Simulated alerts are marked.** Demo bursts carry a SIM pill, a dashed card and a "SIMULATED" title, are
+  excluded from counts, gauges and sparklines, and no longer raise a toast.
+- **EONET geometry.** Events without a point (polygons) are no longer pinned at 0°,0°; they appear in the list
+  without a fictional map marker.
+- **Render loop resilience.** The next frame is scheduled before drawing, so one exception costs one frame
+  instead of freezing the visualiser until reload, and the failure is reported.
+- **Keyboard access to every chart.** The CO₂, sea-level, Kp, sky-plot, satellite-comparison and sparkline
+  canvases are now buttons: focusable, labelled, Enter/Space to sonify.
+- **Screen-reader flood.** The event stream is no longer an `aria-live` region; each feed announces its first
+  load once, through a separate status node.
+- **Storage safety.** The saved language is read inside a `try`/`catch`, so blocked `localStorage` can no longer
+  stop the app from booting.
+- Footer version drift (hardcoded `v3.8.0` against a `4.0.0` constant), a duplicate favicon link, a blocking
+  `alert()` on the geolocation path, and the lost `html{}` rule in the lite build's CSS.
+
+### Notes
+- `isFinite(null)` is `true` and `Number(null)` is `0`; a shared `isNum()` guard now stops "no reading" from
+  becoming "zero" in the gauges, the assistant context and the ingest paths.
 
 ## [4.0.0] — 2026-11-15
 

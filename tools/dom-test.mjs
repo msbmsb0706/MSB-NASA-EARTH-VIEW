@@ -1,0 +1,302 @@
+#!/usr/bin/env node
+/**
+ * Boots the real page in a DOM (jsdom) and exercises it. This catches the class
+ * of bug that syntax checks cannot: a missing function, a null element lookup in
+ * a code path that only runs at startup, an exception in a panel's init, a chat
+ * reply that throws.
+ *
+ *   npm run dom-test        (requires: npm install --no-save jsdom)
+ *
+ * Network is disabled on purpose: every panel must degrade to its
+ * "unavailable" state without throwing, which is exactly the offline behaviour
+ * the README promises.
+ */
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+let JSDOM;
+try {
+  ({ JSDOM } = await import('jsdom'));
+} catch (err) {
+  console.error('jsdom is not installed. Run: npm install --no-save jsdom');
+  process.exit(2);
+}
+
+const problems = [];
+const check = (ok, msg) => { console.log(`  ${ok ? 'ok  ' : '✗   '}${msg}`); if (!ok) problems.push(msg); };
+
+const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
+
+/* Shared environment shims: no network, no real canvas, a scriptable EventSource. */
+function shims(window) {
+  {
+    // No network in tests: every fetch fails fast, like a blocked/offline client.
+    window.fetch = () => Promise.reject(new Error('offline in test'));
+    window.matchMedia = window.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+    /* jsdom has no canvas. Provide a permissive 2D stub so the drawing code runs
+       (its geometry does not matter here, only that nothing throws), and let
+       WebGL fail so the documented flat-canvas fallback is exercised. */
+    const gradient = { addColorStop() {} };
+    const make2d = () => new Proxy({ canvas: null }, {
+      get(target, prop) {
+        if (prop in target) return target[prop];
+        if (prop === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h * 4)), width: w, height: h });
+        if (prop === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h * 4)), width: w, height: h });
+        if (prop === 'createRadialGradient' || prop === 'createLinearGradient') return () => gradient;
+        if (prop === 'createPattern') return () => null;
+        if (prop === 'measureText') return () => ({ width: 12 });
+        if (prop === 'isPointInPath') return () => false;
+        if (prop === 'getLineDash') return () => [];
+        if (typeof prop === 'string') return () => {};
+        return undefined;
+      },
+      set(target, prop, value) { target[prop] = value; return true; }
+    });
+    window.HTMLCanvasElement.prototype.getContext = (kind) => (kind === '2d' ? make2d() : null);
+    /* A stand-in for EventSource: records the URL and lets the test push frames,
+       so the real-time path is exercised end to end without a socket. */
+    window.__es = { instances: [] };
+    window.EventSource = class FakeEventSource {
+      constructor(url) {
+        this.url = url;
+        this.closed = false;
+        this.listeners = {};
+        window.__es.instances.push(this);
+        window.__es.last = this;
+      }
+      addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
+      close() { this.closed = true; }
+      emit(type, payload) { (this.listeners[type] || []).forEach((fn) => fn({ data: JSON.stringify(payload) })); }
+    };
+    window.HTMLCanvasElement.prototype.captureStream = () => null;
+    /* Consent is a precondition for any network use, so the main run stores an
+       acceptance exactly as a visitor would. A separate run below checks the
+       blocked state when no decision has been made. */
+    try {
+      window.localStorage.setItem('msb.consent.v1', JSON.stringify({ decision: 'accept', at: new Date().toISOString(), version: 1 }));
+    } catch (err) { /* storage disabled */ }
+    window.scrollTo = () => {};
+    window.HTMLElement.prototype.scrollIntoView = () => {};
+  }
+}
+
+const dom = new JSDOM(html, {
+  url: 'https://example.test/',
+  runScripts: 'dangerously',
+  pretendToBeVisual: true,
+  beforeParse: shims
+});
+
+const errors = [];
+dom.window.addEventListener('error', (e) => errors.push(String(e.error || e.message)));
+dom.window.addEventListener('unhandledrejection', (e) => errors.push('unhandled rejection: ' + String(e.reason)));
+const origError = dom.window.console.error;
+dom.window.console.error = (...args) => { errors.push(args.map(String).join(' ')); origError(...args); };
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+await wait(600);
+
+const win = dom.window;
+const doc = win.document;
+
+check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
+if (win.MSB_EARTH_VIEW) {
+  check(win.MSB_EARTH_VIEW.version === '5.1.0', 'version reported as 5.1.0');
+  check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
+  check(['innodata', 'neutral'].includes(win.MSB_EARTH_VIEW.brand), 'brand resolved: ' + win.MSB_EARTH_VIEW.brand);
+}
+
+// --- new panel wiring
+check(!!doc.getElementById('sciTechPanel'), 'section 9 panel is present');
+check(!!doc.getElementById('chatLog'), 'chat log exists');
+check(!!win.SciTech, 'assistant module is exposed');
+
+// --- no invented data in the initial DOM
+const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id) => (doc.getElementById(id) || {}).textContent || '');
+check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
+check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
+check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
+check(doc.getElementById('footerVersion').textContent === 'v5.1.0', 'footer version matches the constant');
+
+// --- offline assistant answers, with real reads and no network
+const ask = async (q) => {
+  win.SciTech.ask(q);
+  const started = Date.now();
+  let last = '';
+  while (Date.now() - started < 6000) {
+    await wait(60);
+    const bubbles = [...doc.querySelectorAll('#chatLog .msg.bot .body')];
+    const text = bubbles.length ? (bubbles[bubbles.length - 1].dataset.raw || bubbles[bubbles.length - 1].textContent || '') : '';
+    if (text && text === last && text.length > 40 && !bubbles[bubbles.length - 1].classList.contains('typing')) return text;
+    last = text;
+  }
+  return last;
+};
+
+const kpAnswer = await ask('What is Kp right now?');
+check(/Kp is a 0–9 index/.test(kpAnswer), 'knowledge base answers the Kp question');
+check(/unavailable|will not quote/.test(kpAnswer), 'the answer admits the reading is missing instead of inventing one');
+
+const unknown = await ask('Who won the 1998 world cup?');
+check(/outside the knowledge base/.test(unknown), 'out-of-scope questions are refused honestly');
+
+const honesty = await ask('Why is a value unavailable?');
+check(/invented|placeholder|never a guess/i.test(honesty), 'honesty topic is answered');
+
+// --- settings UI does not leak a key into the DOM
+const keyInput = doc.getElementById('chatKey');
+keyInput.value = 'sk-test-should-not-appear';
+doc.getElementById('chatSaveKey').click();
+check(doc.getElementById('chatKey').value === '', 'key field is cleared after saving');
+check(!doc.body.innerHTML.includes('sk-test-should-not-appear'), 'key is never written into the page');
+check(/Key loaded in memory/.test(doc.getElementById('chatKeyStatus').textContent), 'key status says memory-only when Remember is unticked');
+doc.getElementById('chatClearKey').click();
+check(/No key loaded/.test(doc.getElementById('chatKeyStatus').textContent), 'Forget clears the key');
+
+// --- transport badge is honest when no relay exists
+check(/POLL|STALE|PUSH/.test(doc.getElementById('rtTransport').textContent), 'transport badge has a real value: ' + doc.getElementById('rtTransport').textContent);
+const push = win.MSB_EARTH_VIEW.push ? win.MSB_EARTH_VIEW.push() : null;
+check(!push || ['POLL', 'STALE', 'PUSH'].includes(push.transport), 'push status reports a known transport');
+
+// --- context object for grounding
+const ctx = win.MSB_EARTH_VIEW.context();
+check(!!ctx && ctx.app && 'spaceWeather' in ctx, 'context object exists for grounding');
+check(ctx.transport !== 'PUSH' || push.transport === 'PUSH', 'context transport mirrors the badge');
+
+// --- real-time push: a frame from the relay must land in the UI
+const es = win.__es && win.__es.last;
+check(!!es, 'page opens the push stream on load (' + (es ? es.url : 'none') + ')');
+if (es) {
+  check(/\/api\/stream$/.test(es.url), 'stream URL points at the relay endpoint');
+  es.emit('hello', { serverTime: Date.now(), version: '5.1.0', sources: ['usgs', 'eonet', 'iss', 'swpc'] });
+  es.emit('snapshot', { sources: {
+    usgs: { source: 'usgs', ok: true, fetchedAt: Date.now(), stale: false, data: { features: [
+      { id: 'q1', properties: { mag: 6.4, place: 'Test Trench', time: Date.now(), url: 'https://earthquake.usgs.gov/' }, geometry: { coordinates: [100, -10, 30] } },
+      { id: 'q2', properties: { mag: 4.1, place: 'Test Ridge', time: Date.now() }, geometry: { coordinates: [50, 20, 12] } }
+    ] } }
+  } });
+  await wait(120);
+  check(doc.getElementById('rtTransport').textContent === 'PUSH', 'badge switches to PUSH on a pushed frame');
+  check(/M6\.4/.test(doc.getElementById('rtValQuake').textContent), 'pushed USGS data reaches the gauge (' + doc.getElementById('rtValQuake').textContent + ')');
+  check(win.MSB_EARTH_VIEW.state.pushSources.usgs === true, 'pushed source stops being polled');
+  es.emit('update', { source: 'eonet', ok: false, stale: true, error: 'timeout', fetchedAt: Date.now() - 5000 });
+  await wait(60);
+  check(/STALE|PUSH/.test(doc.getElementById('rtTransport').textContent), 'a failed upstream degrades the badge instead of inventing data');
+}
+
+// --- privacy gate: terms accepted shows a live, stored decision
+check(!!win.msbConsent, 'consent module is exposed');
+check(win.msbConsent.live() === true, 'stored agreement is honoured');
+check(win.msbConsent.read().decision === 'accept', 'consent record is stored with a decision');
+
+// --- language switch must also set the document language
+const select = doc.getElementById('langSelect');
+select.value = 'ta';
+select.dispatchEvent(new win.Event('change', { bubbles: true }));
+await wait(120);
+check(doc.documentElement.lang === 'ta', 'document lang follows the interface language (got "' + doc.documentElement.lang + '")');
+
+// --- wave 2: sections 10-12 exist and degrade honestly
+check(!!doc.getElementById('myPlacePanel') && !!doc.getElementById('learnPanel') && !!doc.getElementById('gamePanel'),
+  'sections 10, 11 and 12 are present');
+check(doc.querySelectorAll('#learnGrid .learn-card').length === 9, 'nine lessons rendered (' + doc.querySelectorAll('#learnGrid .learn-card').length + ')');
+
+// My Place: a typed fix must print six decimals and admit that the lookups failed
+win.MyPlace.setPosition(13.08268, 80.270718, { at: Date.now(), source: 'typed coordinates' });
+await wait(200);
+check(/13\.082680/.test(doc.getElementById('placeLatOut').textContent), 'typed latitude is shown to six decimals');
+check(/80\.270718/.test(doc.getElementById('placeLonOut').textContent), 'typed longitude is shown to six decimals');
+check(/unavailable/.test(doc.getElementById('placeAqi').textContent), 'a failed air-quality lookup says unavailable, not a number');
+check(/2026-/.test(doc.getElementById('placeSunSub').textContent) || /computed/.test(doc.getElementById('placeSunSub').textContent),
+  'the computed sun value carries its own timestamp');
+check(/km/.test(doc.getElementById('placeEquator').textContent), 'equator distance is computed from the fix');
+
+// The assistant must answer location questions with the exact fix and the time of each value
+const placeAnswer = await ask('What is the air quality near me?');
+check(/13\.082680/.test(placeAnswer) && /80\.270718/.test(placeAnswer), 'location answer quotes the fix to six decimals (' + placeAnswer.slice(0, 160) + ')');
+check(/taken at|retrieved at|observed at/.test(placeAnswer), 'location answer timestamps its values');
+check(/unavailable/i.test(placeAnswer), 'a blocked lookup is reported as unavailable, not filled in');
+check(JSON.stringify(win.MSB_EARTH_VIEW.context().place || {}).includes('13.08'), 'the JSON context carries the place for grounding');
+
+// Game: a round has five questions with four options, and answering scores
+win.msbGame.start(1);
+await wait(50);
+check(doc.querySelectorAll('#gameOpts .game-opt').length === 4, 'each question offers four options');
+check(/Question 1 of 5/.test(doc.getElementById('gameQ').textContent), 'round starts at question 1 of 5');
+doc.querySelector('#gameOpts .game-opt').click();
+await wait(50);
+check(/correct|not quite/i.test(doc.getElementById('gameFeedback').textContent), 'answering gives an explained verdict');
+check(doc.querySelectorAll('#gameOpts .game-opt.correct').length === 1, 'the right option is marked after answering');
+check(!doc.getElementById('gameNext').hidden, 'next button appears after answering');
+
+// Speech: jsdom has no speech engine, so every path must take the honest fallback
+check(win.msbVoice && win.msbVoice.supported === false, 'voice reports itself unsupported in jsdom');
+const micBtn = doc.getElementById('micBtn');
+check(!micBtn || micBtn.disabled === true, 'microphone button is disabled when there is no recogniser');
+let tourThrew = false;
+let tourErr = '';
+try {
+  if (win.msbTour) { win.msbTour.start(); win.msbTour.end(); }
+} catch (err) { tourThrew = true; tourErr = String(err && err.message || err); }
+check(!tourThrew, 'the tour starts and stops without a speech engine' + (tourErr ? ': ' + tourErr : ''));
+let speakThrew = false;
+try {
+  if (win.msbSpeech) { win.msbSpeech.say('A test sentence that must not throw.'); win.msbVoice.stop(); }
+} catch (err) { speakThrew = true; }
+check(!speakThrew, 'asking to speak without a speech engine does not throw');
+check(doc.getElementById('learnGrid').textContent.length > 500, 'lesson text is really in the DOM, not speech-only');
+
+await wait(300);
+const fatal = errors.filter((e) => !/not implemented|Could not parse CSS|getContext|WebGL|AudioContext|Not implemented/i.test(e));
+check(fatal.length === 0, 'no uncaught errors during boot and interaction' + (fatal.length ? ': ' + fatal.slice(0, 3).join(' | ') : ''));
+
+dom.window.close();
+
+// --- without a decision nothing may reach the network, and the dialog must open
+{
+  const { JSDOM: JSDOM2 } = await import('jsdom');
+  const blocked = new JSDOM2(html, {
+    url: 'https://example.test/', runScripts: 'dangerously', pretendToBeVisual: true,
+    beforeParse(w) { shims(w); w.localStorage.removeItem('msb.consent.v1'); }
+  });
+  await wait(1200);
+  const w2 = blocked.window;
+  const d2 = w2.document;
+  check(w2.__msbConsent && w2.__msbConsent.allowed === false, 'no stored decision means network is blocked');
+  check((w2.__es.instances || []).length === 0, 'no push stream is opened before agreement');
+  let rejected = false;
+  try { await w2.fetch('https://example.test/anything'); } catch (err) { rejected = /privacy terms/i.test(String(err && err.message)); }
+  check(rejected, 'fetch is refused with an honest reason before agreement');
+  const dlg = d2.getElementById('consentDialog');
+  check(dlg && (dlg.hasAttribute('open') || dlg.open === true), 'terms dialog opens on first run');
+  const consentErrors = [];
+  w2.addEventListener('error', (e) => consentErrors.push(String(e.error || e.message)));
+  w2.addEventListener('unhandledrejection', (e) => consentErrors.push('unhandled rejection: ' + String(e.reason)));
+  await wait(200);
+  const fatalConsent = consentErrors.filter((e) => !/not implemented|Could not parse CSS|getContext|WebGL|AudioContext|Not implemented|offline in test|privacy terms/i.test(e));
+  check(fatalConsent.length === 0, 'blocked boot raises no uncaught errors' + (fatalConsent.length ? ': ' + fatalConsent.slice(0, 2).join(' | ') : ''));
+  blocked.window.close();
+}
+
+// --- the generated neutral variant must boot with its own badge
+{
+  const neutral = new JSDOM(readFileSync(join(ROOT, 'neutral.html'), 'utf8'), {
+    url: 'https://example.test/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse: shims
+  });
+  await wait(500);
+  check(neutral.window.MSB_EARTH_VIEW && neutral.window.MSB_EARTH_VIEW.isBooted() === true, 'neutral.html boots');
+  const chip = neutral.window.document.querySelector('.brand-chip');
+  check(!!chip && /Open-source Earth science/.test(chip.textContent), 'neutral.html shows the neutral badge');
+  check(neutral.window.document.documentElement.getAttribute('data-brand') === 'neutral', 'neutral.html declares the neutral brand');
+  check(!/InnoData/.test(neutral.window.document.getElementById('brandFooter').textContent), 'neutral footer carries no event name');
+  neutral.window.close();
+}
+
+if (problems.length) {
+  console.error(`\n${problems.length} DOM problem(s)`);
+  process.exit(1);
+}
+console.log('\nDOM test passed.');
