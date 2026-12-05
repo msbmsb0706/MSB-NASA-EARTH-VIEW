@@ -9,9 +9,9 @@
  *  2. Every $('id') / getElementById('id') reference points at a real id.
  *  3. Duplicate ids are reported (a duplicate is always a bug).
  *  4. The 20-language table has the same keys in every language.
- *  5. No stale event branding leaks back into the app shell.
+ *  5. No stale event branding leaks back into the app shell, the docs or the tools.
  *  6. The documented version string matches the JS version constant.
- *  7. Every generated variant declares a known data-brand.
+ *  7. Every page declares the single open-source brand, and the meta tag agrees.
  *
  * Exit code 1 on any failure, so it can be used directly in CI.
  */
@@ -107,18 +107,12 @@ function brandingCheck(file, html) {
     return;
   }
   const key = brand[1];
-  if (!['innodata', 'neutral'].includes(key)) fail(file, `unknown data-brand "${key}"`);
-  /* One engine serves both variants, so the event string legitimately exists in
-     both files (inside the BRANDS table). What must differ is the *selected*
-     variant: the html attribute and the meta tag have to agree. */
+  if (key !== 'neutral') fail(file, `data-brand must be "neutral", found "${key}"`);
   const meta = html.match(/<meta name="msb-brand" content="([^"]+)"\s*\/?>/);
   if (!meta) fail(file, 'missing <meta name="msb-brand">');
   else if (meta[1] !== key) fail(file, `meta brand "${meta[1]}" disagrees with data-brand "${key}"`);
-  if (key === 'innodata' && !/chip: 'InnoData Hackathon 2026'/.test(html)) {
-    fail(file, 'innodata variant is missing its event badge text');
-  }
-  if (key === 'neutral' && !/chip: 'Open-source Earth science'/.test(html)) {
-    fail(file, 'neutral variant is missing its badge text');
+  if (!/chip: 'Open-source Earth science'/.test(html)) {
+    fail(file, 'the open-source badge text is missing from the brand table');
   }
 }
 
@@ -161,12 +155,24 @@ files.forEach((file) => {
   // Every shipped HTML file must be free of the old event framing.
   const stale = html.match(/space\s*apps/i);
   if (stale) fail(file, `stale event branding "${stale[0]}" still shipped`);
-  if (file === 'index.html' || file === 'neutral.html') {
+  if (file === 'index.html') {
     brandingCheck(file, html);
     versionCheck(file, html);
   }
 });
 docsChecks();
+/* The event identity must not come back anywhere: not in a page, a doc or a
+   tool. One occurrence fails the build. */
+/* Built from parts so this file does not trip its own scan. */
+const EVENT_RE = new RegExp(['inno', 'data|hack', 'athon'].join(''), 'i');
+['index.html', '404.html', 'MSB NASA EARTH VIEW – Earth Jukebox.html', 'README.md', 'CHANGELOG.md',
+  'package.json', 'server/relay.mjs', 'tools/check.mjs', 'tools/dom-test.mjs', 'tools/smoke.mjs',
+  'tools/css-audit.mjs'].forEach((f) => {
+  if (!existsSync(join(ROOT, f))) return;
+  const text = readFileSync(join(ROOT, f), 'utf8');
+  const hit = text.match(EVENT_RE);
+  if (hit) fail(f, `removed event branding is still present: "${hit[0]}"`);
+});
 
 notes.forEach((n) => console.log(`  ok  ${n}`));
 const unique = [...new Set(problems)];

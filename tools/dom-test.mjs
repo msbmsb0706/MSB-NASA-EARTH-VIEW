@@ -104,9 +104,9 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.2.0', 'version reported as 5.2.0');
+  check(win.MSB_EARTH_VIEW.version === '5.3.0', 'version reported as 5.3.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
-  check(['innodata', 'neutral'].includes(win.MSB_EARTH_VIEW.brand), 'brand resolved: ' + win.MSB_EARTH_VIEW.brand);
+  check(win.MSB_EARTH_VIEW.brand === 'neutral', 'brand is the open-source identity: ' + win.MSB_EARTH_VIEW.brand);
 }
 
 // --- new panel wiring
@@ -119,7 +119,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.2.0', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.3.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -171,7 +171,7 @@ const es = win.__es && win.__es.last;
 check(!!es, 'page opens the push stream on load (' + (es ? es.url : 'none') + ')');
 if (es) {
   check(/\/api\/stream$/.test(es.url), 'stream URL points at the relay endpoint');
-  es.emit('hello', { serverTime: Date.now(), version: '5.2.0', sources: ['usgs', 'eonet', 'iss', 'swpc'] });
+  es.emit('hello', { serverTime: Date.now(), version: '5.3.0', sources: ['usgs', 'eonet', 'iss', 'swpc'] });
   es.emit('snapshot', { sources: {
     usgs: { source: 'usgs', ok: true, fetchedAt: Date.now(), stale: false, data: { features: [
       { id: 'q1', properties: { mag: 6.4, place: 'Test Trench', time: Date.now(), url: 'https://earthquake.usgs.gov/' }, geometry: { coordinates: [100, -10, 30] } },
@@ -249,6 +249,34 @@ try {
 check(!speakThrew, 'asking to speak without a speech engine does not throw');
 check(doc.getElementById('learnGrid').textContent.length > 500, 'lesson text is really in the DOM, not speech-only');
 
+// --- section nav: every link resolves, and it opens and closes
+check(!!doc.getElementById('navToggle') && !!doc.getElementById('sectionNav'), 'section nav exists');
+check(win.getComputedStyle(doc.getElementById('sectionNav')).display === 'none',
+  'the drawer is closed at boot, not merely marked hidden');
+const navLinks = [...doc.querySelectorAll('#navList .nav-link')];
+check(navLinks.length === 13, 'the nav lists all 13 destinations (' + navLinks.length + ')');
+check(navLinks.every((a) => !!doc.getElementById(a.getAttribute('data-target'))),
+  'every nav link points at a real element');
+doc.getElementById('navToggle').click();
+check(doc.getElementById('sectionNav').hidden === false, 'the section list opens');
+check(win.getComputedStyle(doc.getElementById('sectionNav')).display !== 'none', 'the open drawer is actually displayed');
+check(doc.getElementById('navToggle').getAttribute('aria-expanded') === 'true', 'the toggle reports its state');
+doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+check(doc.getElementById('sectionNav').hidden === true, 'Escape closes the section list');
+check(win.getComputedStyle(doc.getElementById('sectionNav')).display === 'none', 'the closed drawer is not displayed');
+check(doc.getElementById('navToggle').getAttribute('aria-expanded') === 'false', 'the toggle resets its state');
+
+// --- sectors: seven cards, and honest "unavailable" without a network
+check(doc.querySelectorAll('#sectorGrid .sector-card').length === 7, 'seven sector cards');
+check(doc.querySelectorAll('#sectorGrid .sector-row .v').length === 21, '21 timestamped sector values');
+win.msbSectors.refresh();
+await wait(400);
+check(/unavailable/.test(doc.getElementById('sec_agriGdd').textContent),
+  'sector values read unavailable when the service cannot be reached (' + doc.getElementById('sec_agriGdd').textContent + ')');
+check(/unavailable/.test(doc.getElementById('sec_waterEt0').textContent), 'a failed weather call marks every dependent card');
+check(/Open-Meteo did not answer/.test(doc.getElementById('sec_agriGddAt').textContent), 'the card says why it is empty');
+check(/None of the four|did not answer/i.test(doc.getElementById('sectorStatus').textContent), 'the panel explains the failure');
+
 await wait(300);
 const fatal = errors.filter((e) => !/not implemented|Could not parse CSS|getContext|WebGL|AudioContext|Not implemented/i.test(e));
 check(fatal.length === 0, 'no uncaught errors during boot and interaction' + (fatal.length ? ': ' + fatal.slice(0, 3).join(' | ') : ''));
@@ -281,18 +309,12 @@ dom.window.close();
   blocked.window.close();
 }
 
-// --- the generated neutral variant must boot with its own badge
+// --- the single identity is the open-source one, everywhere it is shown
 {
-  const neutral = new JSDOM(readFileSync(join(ROOT, 'neutral.html'), 'utf8'), {
-    url: 'https://example.test/', runScripts: 'dangerously', pretendToBeVisual: true, beforeParse: shims
-  });
-  await wait(500);
-  check(neutral.window.MSB_EARTH_VIEW && neutral.window.MSB_EARTH_VIEW.isBooted() === true, 'neutral.html boots');
-  const chip = neutral.window.document.querySelector('.brand-chip');
-  check(!!chip && /Open-source Earth science/.test(chip.textContent), 'neutral.html shows the neutral badge');
-  check(neutral.window.document.documentElement.getAttribute('data-brand') === 'neutral', 'neutral.html declares the neutral brand');
-  check(!/InnoData/.test(neutral.window.document.getElementById('brandFooter').textContent), 'neutral footer carries no event name');
-  neutral.window.close();
+  const chip = doc.querySelector('.brand-chip');
+  check(!!chip && /Open-source Earth science/.test(chip.textContent), 'header chip shows the open-source identity');
+  check(doc.documentElement.getAttribute('data-brand') === 'neutral', 'the page declares the neutral brand');
+  check(!/event|challenge/i.test(doc.getElementById('brandFooter').textContent), 'the footer names no event');
 }
 
 if (problems.length) {
