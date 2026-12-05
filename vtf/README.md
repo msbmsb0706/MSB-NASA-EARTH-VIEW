@@ -12,7 +12,7 @@ the figure from a known number and asks a model to read it back.
 ```
 python3 -m vtf.generate --out vtf/out --seed 7     # 20 synthetic figures + ground truth
 python3 -m vtf.harness  --dataset vtf/out --model oracle
-python3 vtf/selftest.py                            # 38 checks, no network, no keys
+python3 vtf/selftest.py                            # 44 checks, no network, no keys
 ```
 
 Python 3 standard library only. No Pillow, no numpy, no API key for the parts that matter.
@@ -80,12 +80,14 @@ python3 -m vtf.harness --dataset vtf/out --model openai --out results/gpt-4o-min
 ```
 
 Without those variables the harness exits with an explanation and **prints no score**, rather than
-inventing one. Replies it cannot parse are counted as `unparsed`, never folded silently into
+inventing one. `--dry-run` builds every request and sends nothing — no key needed — which is the
+cheapest way to check the wiring before spending on calls. Provider recipes, cost and
+troubleshooting: [`RUNNING.md`](RUNNING.md). Replies it cannot parse are counted as `unparsed`, never folded silently into
 accuracy, and the report always shows the chance level next to the result.
 
 ## What the self-test proves
 
-`python3 vtf/selftest.py` runs offline:
+`python3 vtf/selftest.py` runs offline (44 checks):
 
 - every answer is recomputable from `facts` alone (independent code, not the builder);
 - the same seed gives byte-identical PNGs and identical facts; a different seed does not;

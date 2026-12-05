@@ -501,7 +501,7 @@ against facts the picture was generated from — no model ever grades another mo
 python3 -m vtf.generate --out vtf/out --seed 7 --per-variant 2   # 40 synthetic figures + ground truth
 python3 -m vtf.harness  --dataset vtf/out --model oracle         # must be 100 %, or the labels are broken
 python3 -m vtf.harness  --dataset vtf/out --model random         # the noise floor
-python3 vtf/selftest.py                                          # 38 checks, offline
+python3 vtf/selftest.py                                          # 44 checks, offline
 ```
 
 Six families, each with traps that make the figure harder without making it unanswerable: monthly
@@ -515,7 +515,9 @@ constants this page prints: `vtf/selftest.py` re-reads `index.html` and fails if
 Everything is standard-library Python — no Pillow, no numpy, and no API key unless you point the
 harness at an OpenAI-compatible endpoint (`VTF_BASE_URL`, `VTF_MODEL`, `VTF_API_KEY`). Unparsed
 replies are reported as `unparsed`, never folded into accuracy, and with no endpoint configured the
-harness prints an explanation instead of a score. Details: [`vtf/README.md`](vtf/README.md).
+harness prints an explanation instead of a score; `--dry-run` builds every request and sends
+nothing, so the wiring can be checked for free. Details: [`vtf/README.md`](vtf/README.md) and
+[`vtf/RUNNING.md`](vtf/RUNNING.md).
 
 ## Credits, data and licence
 

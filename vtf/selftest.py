@@ -153,6 +153,20 @@ def main() -> int:
         check(first["accuracy"] is not None, "the lazy baseline reports a number")
         check(all(r["unparsed"] == 0 for r in oracle_rows), "no oracle reply is unparsed")
 
+        print("\n-- request building without a network or a key")
+        dry = harness.OpenAICompat(dry_run=True)
+        payload = dry._payload(tasks[0])
+        url = payload["messages"][0]["content"][1]["image_url"]["url"]
+        check(url.startswith("data:image/png;base64,"), "the image travels as a PNG data URL")
+        check(len(url) > 2000, "and it carries real bytes (%d chars)" % len(url))
+        check(tasks[0]["prompt"] in payload["messages"][0]["content"][0]["text"],
+              "the prompt reaches the model unchanged")
+        check(all(("%s. %s" % (harness.LETTERS[i], c)) in payload["messages"][0]["content"][0]["text"]
+                  for i, c in enumerate(tasks[0]["choices"])), "every option is offered with a letter")
+        dry_rows = harness.run(tasks[:2], dry)
+        check(all(r["unparsed"] for r in dry_rows), "a dry run answers nothing, so it cannot be scored")
+        check(harness.summarise(dry_rows)["accuracy"] is None, "and its accuracy is None, not zero")
+
     print("\n-- the benchmark and the app agree")
     verify_app_parity()
 
