@@ -6,7 +6,7 @@ that explains what you are looking at — on-device by default, or with your own
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **5.1.0** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.2.0** · works in a normal browser · no account, no installation, no tracking.
 
 Published in two variants from one engine:
 
@@ -252,6 +252,33 @@ the relay is a file you run yourself.
 
 ---
 
+## One theme, everywhere
+
+The app is one design language, not a stack of panels that happened to land in the same file. A final CSS layer
+(`DESIGN SYSTEM v2`) re-states the surfaces, controls and rhythm that sections 1–12, the audio guide, the dialogs
+and the footer share, and it is written entirely in custom properties — so every surface has a daylight, a
+high-contrast and a forced-colours meaning without a second stylesheet.
+
+- **Surfaces.** One elevation ramp (`--e1`/`--e2`/`--e3`), one card radius, one gradient hairline along the top of
+  every panel, and a glass panel head. Sections 6–8 always spanned the full grid; sections 9–12 and the audio
+  guide now do too, so the page reads as a column of peers instead of two half-width orphans.
+- **Typography.** Panel headings, card headings and `.sci-sub` body text share one scale, and every numeric
+  readout uses tabular figures, so values line up down a column.
+- **Controls.** One button height, one input radius, one focus ring — on buttons, inputs, game options and the
+  tour's highlighted panel. Ghost and primary variants keep their own emphasis.
+- **Numbers that matter.** `.panel-title b` (the section number) is a gradient badge with a light-on-dark and
+  dark-on-light variant; status pills, charts and the sparklines keep their own colour meaning.
+- **Texture.** A faint dot grid fades out below the fold, and the aurora sits behind it. Both disappear under
+  reduced motion, high contrast and forced colours.
+- **Textures are decoration.** Every transform added by the theme is removed under `prefers-reduced-motion`, and
+  the layout never depends on one.
+
+`npm run css-audit` guards the layer: balanced braces, no unterminated comments, **every `var(--token)` defined**,
+every class selector resolving to real markup (including the panels rendered by JavaScript), no `!important` in
+the layer, and the light / high-contrast / reduced-motion / forced-colours variants all present.
+
+---
+
 ## Languages and accessibility
 
 - The **🌐 LANG** menu (header) and the **🌐 LIVE 20-LANG** pill bar switch the interface between **20 languages**:
@@ -316,7 +343,7 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ## For developers
 
-The app is one self-contained file, `index.html` (about 739 kB), with **no build step and no dependencies for
+The app is one self-contained file, `index.html` (about 755 kB), with **no build step and no dependencies for
 the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
 
 | File | What it is |
@@ -326,6 +353,7 @@ the app itself**. The tooling around it uses Node 20+ and nothing else except `j
 | `MSB NASA EARTH VIEW – Earth Jukebox.html` | A smaller flat-scan version (lite build) |
 | `server/relay.mjs` | Zero-dependency SSE relay + static server |
 | `tools/check.mjs` | Static checks: script parsing, id references, i18n completeness, branding, version drift |
+| `tools/css-audit.mjs` | Theme checks: brace balance, undefined tokens, dead class selectors, `!important`, missing modes |
 | `tools/smoke.mjs` | End-to-end: starts the relay offline and asserts pages, health and SSE frames |
 | `tools/dom-test.mjs` | Boots the real page in jsdom with the network disabled and exercises the assistant |
 | `tools/make-variant.mjs` | Builds `neutral.html` from `index.html` |
@@ -333,12 +361,14 @@ the app itself**. The tooling around it uses Node 20+ and nothing else except `j
 ```bash
 npm install          # jsdom, for the DOM test only
 npm start            # relay + app at http://localhost:8787
-npm test             # build → static checks → relay smoke test → DOM test
+npm test             # build → static checks → CSS audit → relay smoke test → DOM test
 ```
 
 What `npm test` protects, specifically:
 
 - every inline `<script>` parses, and every `$('id')` points at a real element (no duplicate ids);
+- the theme layer is intact: every custom property it reads is defined, every class it styles exists, no
+  `!important`, and light, high-contrast, reduced-motion and forced-colours variants are all present;
 - all 20 languages carry the same 87 keys;
 - no stale event branding ships in any HTML file;
 - the footer version, the JS version constant and the README agree;

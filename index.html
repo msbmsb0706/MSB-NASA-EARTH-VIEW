@@ -1968,6 +1968,395 @@
   #consentDialog .consent-note { font-size: 0.74rem; color: var(--ink-2); margin-top: 10px; }
   .consent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
+  /* =====================================================================
+     DESIGN SYSTEM v2 — one visual language for every section
+     ---------------------------------------------------------------------
+     This layer sits last on purpose. It does not invent new markup or new
+     class names; it re-states the surfaces, controls and rhythm that panels
+     1–12, the audio guide, the dialogs and the footer share, so the app
+     looks like a single product instead of nine bolt-on panels. Every value
+     goes through a token, and every token has a light and a high-contrast
+     meaning, so the theme is consistent in all three modes.
+     ===================================================================== */
+
+  :root {
+    /* surfaces */
+    --head-bg: linear-gradient(180deg, rgba(13, 21, 40, 0.92), rgba(9, 14, 28, 0.8));
+    --card-bg: linear-gradient(158deg, rgba(23, 35, 61, 0.9), rgba(10, 16, 30, 0.82));
+    --card-bg-2: linear-gradient(158deg, rgba(18, 28, 50, 0.86), rgba(8, 13, 26, 0.78));
+    --inset-bg: rgba(4, 8, 18, 0.62);
+    --sheen: rgba(255, 255, 255, 0.05);
+    --dialog-bg: linear-gradient(180deg, #0c1426, #070c18);
+    --grid-dot: rgba(126, 158, 214, 0.1);
+    /* lines and glows */
+    --hairline: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.5), rgba(167, 139, 250, 0.45), transparent);
+    --accent-grad: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 48%, #a78bfa 100%);
+    --glow-cyan: 0 0 0 1px rgba(56, 189, 248, 0.35), 0 18px 40px rgba(8, 20, 45, 0.45);
+    /* elevation ramp, used everywhere instead of ad-hoc shadows */
+    --e1: 0 1px 0 var(--sheen) inset, 0 6px 18px rgba(0, 0, 0, 0.22);
+    --e2: 0 1px 0 var(--sheen) inset, 0 12px 28px rgba(0, 0, 0, 0.3);
+    --e3: 0 1px 0 var(--sheen) inset, 0 24px 60px rgba(0, 0, 0, 0.46);
+    --ring: 0 0 0 3px rgba(56, 189, 248, 0.42);
+  }
+
+  :root[data-theme="light"] {
+    --head-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(240, 246, 255, 0.92));
+    --card-bg: linear-gradient(158deg, #ffffff, #f3f8ff);
+    --card-bg-2: linear-gradient(158deg, #ffffff, #f7faff);
+    --inset-bg: rgba(17, 38, 74, 0.05);
+    --sheen: rgba(255, 255, 255, 0.75);
+    --dialog-bg: linear-gradient(180deg, #ffffff, #f5f9ff);
+    --grid-dot: rgba(29, 95, 209, 0.09);
+    --hairline: linear-gradient(90deg, transparent, rgba(29, 95, 209, 0.4), rgba(109, 75, 199, 0.32), transparent);
+    --accent-grad: linear-gradient(135deg, #1d5fd1 0%, #0f8f83 52%, #6d4bc7 100%);
+    --e1: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 16px rgba(17, 38, 74, 0.08);
+    --e2: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 12px 26px rgba(17, 38, 74, 0.11);
+    --e3: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 26px 60px rgba(17, 38, 74, 0.16);
+    --ring: 0 0 0 3px rgba(29, 95, 209, 0.32);
+  }
+
+  body.hc {
+    --head-bg: rgba(2, 5, 10, 0.98);
+    --card-bg: rgba(2, 5, 10, 0.98);
+    --card-bg-2: rgba(2, 5, 10, 0.98);
+    --inset-bg: rgba(0, 0, 0, 0.72);
+    --sheen: transparent;
+    --dialog-bg: #02050a;
+    --hairline: none;
+    --accent-grad: linear-gradient(135deg, #7dd3fc, #5eead4 50%, #c4b5fd);
+    --e1: none;
+    --e2: none;
+    --e3: none;
+  }
+
+  /* ---- texture: a faint dot grid that fades out below the fold ---- */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 26px 26px;
+    -webkit-mask-image: radial-gradient(120% 60% at 50% 0%, #000 18%, transparent 72%);
+    mask-image: radial-gradient(120% 60% at 50% 0%, #000 18%, transparent 72%);
+  }
+  body.hc::after { display: none; }
+
+  /* ---- rhythm and anchoring: identical spacing and scroll offsets ---- */
+  main { gap: clamp(16px, 1.7vw, 22px); }
+
+  /* Sections 6–8 already span the full grid. Sections 9–12 and the audio guide
+     are just as wide, so the page reads as one column of peers instead of a
+     half-width column of orphans. */
+  .audio-guide,
+  .sci-tech,
+  #myPlacePanel,
+  #learnPanel,
+  #gamePanel {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  section[id], .panel[id], h2[id], h3[id] { scroll-margin-top: 96px; }
+
+  /* ---- panel chrome: hairline accent, glass head, unified elevation ---- */
+  .panel {
+    position: relative;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--e2);
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: var(--hairline);
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  .panel-head {
+    background: var(--head-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 13px 16px;
+  }
+  .panel-title { color: var(--ink); letter-spacing: 0.12em; }
+  .panel-title b {
+    background: var(--accent-grad);
+    border: 0;
+    color: #04121f;
+    font-weight: 800;
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+  }
+  .panel-meta { letter-spacing: 0.1em; }
+  /* the badge fill is dark in daylight mode, so the label has to flip to white */
+  :root[data-theme="light"] .panel-title b { color: #ffffff; }
+
+  /* ---- one card language for the sections that own their surface ---- */
+  .tech-card,
+  .guide-card,
+  .learn-card,
+  .game-panel {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--e1);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  }
+  .tech-card,
+  .guide-card,
+  .game-panel { background: var(--card-bg); }
+  .learn-card { background: var(--card-bg-2); }
+
+  .tech-card:hover,
+  .guide-card:hover,
+  .game-panel:hover { border-color: var(--border-strong); box-shadow: var(--e2); }
+  .learn-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--e2);
+    transform: translateY(-2px);
+  }
+
+  /* ---- older components: harmonise the frame only ----
+     Their fills and the coloured left edge on .rt-ev-card are deliberate, so
+     this block never rewrites `border` or `background` on them. */
+  .metric,
+  .eonet-item,
+  .rt-ev-card { border-radius: 12px; }
+  .metric,
+  .eonet-item,
+  .rt-ev-card,
+  .climate-card,
+  .track { box-shadow: var(--e1); }
+
+  /* data tiles stay still — they are readouts, not affordances */
+  .place-item:hover { transform: none; }
+
+  /* ---- headings inside every panel share one scale ---- */
+  .panel h3:not(.sci-panel-title),
+  .tech-card h4,
+  .guide-card h4,
+  .learn-card h4,
+  .game-panel h4,
+  .climate-card h4 {
+    font-size: 0.86rem;
+    font-weight: 750;
+    letter-spacing: 0.005em;
+    color: var(--ink);
+  }
+  .tech-card h4,
+  .guide-card h4,
+  .game-panel h4 { margin: 0 0 8px; }
+  .panel h3:not(.sci-panel-title) { margin: 16px 0 8px; }
+  .panel h3:not(.sci-panel-title):first-child { margin-top: 0; }
+
+  .sci-sub { color: var(--ink-2); line-height: 1.6; }
+
+  /* ---- controls: one height, one radius, one focus ring ---- */
+  .btn {
+    border-radius: 11px;
+    border: 1px solid var(--border-strong);
+    background-image: linear-gradient(180deg, var(--sheen), rgba(0, 0, 0, 0));
+    box-shadow: var(--e1);
+    transition: transform 0.14s ease, background-color 0.18s ease, background-image 0.18s ease,
+      border-color 0.18s ease, box-shadow 0.18s ease, color 0.18s ease;
+  }
+  .btn.ghost { box-shadow: none; background-image: none; }
+  .btn:hover { box-shadow: var(--e2); }
+  .btn.ghost:hover { box-shadow: none; }
+  .btn:active { transform: translateY(1px); box-shadow: var(--e1); }
+  .btn:focus-visible { outline: none; box-shadow: var(--ring); }
+  .btn[aria-pressed="true"] { box-shadow: var(--ring); }
+
+  .btn-primary {
+    background-image: linear-gradient(135deg, #0ea5e9, #2563eb 55%, #4f46e5);
+    border-color: rgba(125, 211, 252, 0.6);
+    color: #f6fcff;
+    box-shadow: 0 12px 34px rgba(14, 165, 233, 0.34), 0 1px 0 rgba(255, 255, 255, 0.22) inset;
+  }
+  .btn-primary:hover {
+    background-image: linear-gradient(135deg, #22b8f5, #2f6fed 55%, #5b52f0);
+    box-shadow: 0 18px 44px rgba(14, 165, 233, 0.46), 0 1px 0 rgba(255, 255, 255, 0.28) inset;
+    transform: translateY(-1px);
+  }
+  .btn-primary[aria-pressed="true"] {
+    background-image: linear-gradient(135deg, #f97316, #ef4444);
+    box-shadow: 0 10px 30px rgba(239, 68, 68, 0.34);
+  }
+
+  .panel input[type="text"],
+  .panel input[type="number"],
+  .panel input[type="password"],
+  .panel input[type="search"],
+  .panel input[type="date"],
+  .panel select,
+  .panel textarea {
+    background-color: var(--inset-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--ink);
+    padding: 8px 10px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .panel input[type="text"]:hover,
+  .panel input[type="number"]:hover,
+  .panel select:hover,
+  .panel textarea:hover { border-color: var(--border-strong); }
+  .panel input[type="text"]:focus,
+  .panel input[type="number"]:focus,
+  .panel input[type="password"]:focus,
+  .panel input[type="search"]:focus,
+  .panel input[type="date"]:focus,
+  .panel select:focus,
+  .panel textarea:focus {
+    outline: none;
+    border-color: rgba(56, 189, 248, 0.65);
+    box-shadow: var(--ring);
+  }
+  .panel input[type="range"] { accent-color: var(--cyan); }
+  .panel input[type="checkbox"] { accent-color: var(--cyan); width: 16px; height: 16px; }
+
+  /* ---- pills and badges ---- */
+  .pill {
+    background-color: rgba(11, 18, 36, 0.72);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 0 var(--sheen) inset;
+  }
+  :root[data-theme="light"] .pill { background-color: rgba(255, 255, 255, 0.95); }
+
+  /* ---- numbers align: tabular figures everywhere a value is shown ---- */
+  .place-item .v,
+  .metric .value,
+  .metric .val,
+  .climate-card .big,
+  .game-score,
+  .guide-progress,
+  .panel-meta,
+  .stat-value,
+  [id^="rtVal"],
+  [id$="Val"] {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* ---- charts and canvases get the same frame as cards ---- */
+  .sci-chart,
+  .warm-chart {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background-color: var(--inset-bg);
+  }
+  :root[data-theme="light"] .sci-chart,
+  :root[data-theme="light"] .warm-chart { background-color: #eef4ff; }
+
+  /* ---- the audio guide leads the page: a warmer, brighter frame ---- */
+  .audio-guide { border-color: rgba(56, 189, 248, 0.36); }
+  .audio-guide::before { opacity: 1; }
+  .guide-progress { color: var(--cyan); }
+
+  /* ---- lessons: equal-height cards with a quiet accent rule ---- */
+  .learn-card { position: relative; overflow: hidden; }
+  .learn-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    background: var(--accent-grad);
+    opacity: 0.75;
+  }
+  .learn-card .act { color: var(--green); font-size: 0.74rem; }
+  .learn-card .row { padding-top: 8px; }
+
+  /* ---- the game: same card language, clearer states ---- */
+  .game-opt {
+    background-image: linear-gradient(180deg, var(--sheen), rgba(0, 0, 0, 0));
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .game-opt:hover:not(:disabled) { transform: translateX(2px); border-color: rgba(56, 189, 248, 0.6); box-shadow: var(--e1); }
+  .game-opt:focus-visible { outline: none; box-shadow: var(--ring); }
+  .game-opt.correct { border-color: #22c55e; box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.5) inset; }
+  .game-opt.wrong { border-color: #ef4444; box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45) inset; }
+  .game-feedback {
+    border-radius: 12px;
+    padding: 2px 0;
+  }
+  .game-feedback.good,
+  .game-feedback.bad {
+    padding: 10px 12px;
+    border: 1px solid transparent;
+  }
+  .game-feedback.good { background-color: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.4); }
+  .game-feedback.bad { background-color: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.35); }
+
+  /* ---- the tour ring: one obvious target, still visible in high contrast ---- */
+  .tour-focus {
+    outline: 2px solid rgba(56, 189, 248, 0.85);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.12), 0 0 34px rgba(56, 189, 248, 0.3);
+    transition: outline-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  body.hc .tour-focus { outline: 3px solid CanvasText; box-shadow: none; }
+
+  /* ---- dialogs: same glass, stronger separation from the page ---- */
+  dialog {
+    background: var(--dialog-bg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--e3), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  }
+  dialog::backdrop { background: rgba(2, 5, 12, 0.76); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .dialog-head {
+    background: var(--head-bg);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  #consentDialog { border-color: rgba(56, 189, 248, 0.42); }
+  #consentDialog .consent-actions .btn-primary { min-height: 44px; }
+
+  /* ---- topbar: a crisp lower edge instead of a hard line ---- */
+  .topbar { box-shadow: 0 1px 0 var(--border), 0 18px 40px rgba(0, 0, 0, 0.28); }
+  :root[data-theme="light"] .topbar { box-shadow: 0 1px 0 var(--border), 0 14px 34px rgba(17, 38, 74, 0.08); }
+  body.hc .topbar { box-shadow: none; border-bottom: 1px solid CanvasText; }
+
+  /* ---- footer: same rhythm as the panels ---- */
+  footer { border-top: 1px solid var(--border); }
+  footer .linkish { text-decoration-color: rgba(125, 211, 252, 0.45); }
+
+  /* ---- scrollbars, so long lists match the theme ---- */
+  * { scrollbar-width: thin; scrollbar-color: rgba(126, 158, 214, 0.4) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(126, 158, 214, 0.45), rgba(56, 189, 248, 0.3));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, rgba(126, 158, 214, 0.65), rgba(56, 189, 248, 0.5)); background-clip: content-box; }
+
+  /* ---- narrow screens: the same surfaces, tightened ---- */
+  @media (max-width: 720px) {
+    .panel-head { padding: 11px 12px; }
+    .tech-card, .guide-card, .learn-card, .game-panel { border-radius: 12px; }
+    .panel-title { font-size: 0.66rem; letter-spacing: 0.1em; }
+    main { gap: 14px; }
+  }
+
+  /* ---- motion: every transform above is decorative, so drop it here ---- */
+  @media (prefers-reduced-motion: reduce) {
+    body::after { display: none; }
+    .learn-card:hover, .game-opt:hover:not(:disabled), .btn:hover, .btn-primary:hover { transform: none; }
+    .btn, .game-opt, .learn-card, .tech-card, .guide-card { transition: none; }
+  }
+
+  /* ---- forced colours: let the system palette win ---- */
+  @media (forced-colors: active) {
+    body::after { display: none; }
+    .panel::before, .learn-card::before { display: none; }
+    .panel, .tech-card, .guide-card, .learn-card, .game-panel, .game-opt, dialog { border: 1px solid CanvasText; }
+  }
 </style>
 </head>
 <body>
@@ -3093,7 +3482,7 @@
 
 <footer>
   <strong>MSB Creative Studios</strong> · <span id="brandFooter">Open-source Earth science</span> ·
-  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.1.0</span>
+  Web Audio API + WebGL + HTML5 Canvas · built for accessible Earth science · <span id="footerLiveCheck">Live data: NASA GIBS + EONET</span> · <span id="footerVersion">v5.2.0</span>
   <div class="footer-links">
     <button type="button" class="linkish" id="footerConsent">Privacy &amp; terms</button>
     <button type="button" class="linkish" id="footerTour">Start the audio tour</button>
@@ -10831,7 +11220,7 @@
       });
       return {
         app: 'MSB NASA Earth View — The Earth Information Jukebox',
-        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.1.0',
+        version: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.version) || '5.2.0',
         brand: (window.MSB_EARTH_VIEW && window.MSB_EARTH_VIEW.brand) || null,
         generatedAt: new Date().toISOString(),
         transport: r.transport,
@@ -11098,7 +11487,7 @@
       {
         id: 'whatsnew',
         keys: [/what.s new|version|changelog|5\.0|v5/i],
-        answer: () => 'Version 5.1.0 adds an audio tour with twelve stops, real-time voice chat with a typed fallback, a My Place panel with precise coordinates and the time of every reading, nine lessons, the Signal & Orbit game across four levels, and a privacy step with an explicit agreement. Version 5.0.0 removed the event branding, added this Science & Technology panel with an offline assistant plus optional live model, added a real-time push relay with server-sent events and polling fallback, and deleted every fabricated value (demo events, random sparklines, invented solar wind and air-quality numbers). It also fixed the AQI maths and time-zone indexing, the broken CSV export, keyboard access to the charts, the footer/version drift, and made Record capture video as the docs always claimed. See CHANGELOG.md for the detail.'
+        answer: () => 'Version 5.2.0 gives every panel one design language: shared surface, elevation and typography tokens, a gradient section badge, unified controls and focus rings, full-width sections 9–12, and light, high-contrast and forced-colours variants of all of it. Version 5.1.0 adds an audio tour with twelve stops, real-time voice chat with a typed fallback, a My Place panel with precise coordinates and the time of every reading, nine lessons, the Signal & Orbit game across four levels, and a privacy step with an explicit agreement. Version 5.0.0 removed the event branding, added this Science & Technology panel with an offline assistant plus optional live model, added a real-time push relay with server-sent events and polling fallback, and deleted every fabricated value (demo events, random sparklines, invented solar wind and air-quality numbers). It also fixed the AQI maths and time-zone indexing, the broken CSV export, keyboard access to the charts, the footer/version drift, and made Record capture video as the docs always claimed. See CHANGELOG.md for the detail.'
       },
       {
         id: 'listen',
@@ -12347,7 +12736,7 @@
 
   // expose a tiny diagnostics hook for the console / automated smoke tests
   window.MSB_EARTH_VIEW = {
-    version: '5.1.0',
+    version: '5.2.0',
     brand: BRAND.key,
     state: state,
     features: () => ({ warmth: feat.warmth, lum: feat.lum, motion: feat.motion, freq: feat.freq, pan: feat.pan }),
