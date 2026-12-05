@@ -1,0 +1,22 @@
+{
+  "name": "msb-earth-view",
+  "version": "5.1.0",
+  "private": true,
+  "description": "MSB Earth View — The Earth Information Jukebox. Single-file NASA Earth sonification app with a real-time push relay and an on-device science assistant.",
+  "type": "module",
+  "scripts": {
+    "start": "node server/relay.mjs",
+    "build": "node tools/make-variant.mjs",
+    "check": "node tools/check.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "dom-test": "node tools/dom-test.mjs",
+    "test": "npm run build && npm run check && npm run smoke && npm run dom-test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  },
+  "license": "MIT"
+}

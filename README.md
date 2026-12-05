@@ -1,13 +1,25 @@
-# MSB NASA EARTH VIEW — The Earth Information Jukebox
+# MSB Earth View — The Earth Information Jukebox
 
 **Hear the Earth.** This app turns NASA satellite pictures into live music, shows a 3D Earth with satellites
-in orbit, and adds public real-time data you can read, click and listen to.
-
-**NASA Space Apps Challenge 2026 · Team MSB Creative Studios**
+in orbit, and adds public real-time data you can read, click and listen to. It also ships a science assistant
+that explains what you are looking at — on-device by default, or with your own model key.
 
 **▶ Open the app:** <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>
 
-Current version **4.0.0** · works in a normal browser · no account, no installation, no tracking.
+Current version **5.1.0** · works in a normal browser · no account, no installation, no tracking.
+
+Published in two variants from one engine:
+
+| File | Badge | What it is |
+| --- | --- | --- |
+| `index.html` | **InnoData Hackathon 2026** | The event entry |
+| `neutral.html` | **Open-source Earth science** | The same app with no event framing |
+
+`neutral.html` is generated — edit `index.html` and run `npm run build`. The badge, disclosures and footer
+follow `data-brand` on `<html>`; `?brand=neutral` overrides it at runtime.
+
+> NASA, NOAA, JMA, USGS and Open-Meteo data are used **with credit**. This is an educational and artistic
+> project, not an official NASA product, and NASA has not endorsed it.
 
 ---
 
@@ -29,7 +41,8 @@ You can also explore public live data with your ears and eyes:
 - Earth's climate and sea-level records,
 - the solar wind and geomagnetic storms hitting Earth right now,
 - how much sunlight each planet is getting at this moment,
-- and when the International Space Station passes over your own town.
+- when the International Space Station passes over your own town,
+- and ask an assistant what any of it means.
 
 Everything runs in the browser. Nothing you load is uploaded, and there are no ads or trackers.
 
@@ -39,10 +52,20 @@ Everything runs in the browser. Nothing you load is uploaded, and there are no a
 
 **Easiest:** go to <https://msbmsb0706.github.io/MSB-NASA-EARTH-VIEW/>.
 
-**Offline copy:** download `index.html` and double-click it. The demo scenes and your own photos and videos
-work without internet. Live data needs a connection.
+**Offline copy:** download `index.html` and double-click it. The demo scenes, the science assistant, and your
+own photos and videos work without internet. Live data needs a connection.
 
-**On your own computer with a local web server** (only needed if your browser is strict about local files):
+**With real-time push (recommended for demos and classrooms):**
+
+```bash
+npm start                 # node server/relay.mjs, no dependencies
+# then open http://localhost:8787
+```
+
+The relay serves the folder and streams live changes over Server-Sent Events, so the page stops polling and
+updates the moment a feed changes. See [Real-time transport](#real-time-transport) below.
+
+**Static file server only** (no push, page falls back to polling):
 
 ```bash
 python3 -m http.server 8000
@@ -63,8 +86,12 @@ Use a recent Chrome, Edge, Firefox or Safari. Headphones are nice, but not requi
    Pacific (choose GOES-East for the Americas). It updates about every 10 minutes.
 4. Press **1**, **2**, **3** or **4** to try the four built-in scenes: ocean currents, aerosols, city lights and
    lightning.
-5. Scroll down to **6 Live Earth**, then **7 Scientific Lab**, then **8 Space weather, planets & satellites**.
-   The last three are full of public live data — see what to click below.
+5. Scroll down to **6 Live Earth**, **7 Scientific Lab**, **8 Space weather, planets & satellites**, then
+   **9 Science & Technology** to ask the assistant a question.
+6. Prefer listening? Press **Start the audio tour** in the footer, or the 🎧 guide near the top. The tour reads
+   the page to you and highlights each stop as it goes.
+7. Press **Locate me** in **10 My Place** for your exact coordinates and the local readings, each stamped with
+   the time it arrived.
 
 There are no wrong buttons. Everything can be stopped, reset or replayed.
 
@@ -74,39 +101,181 @@ There are no wrong buttons. Everything can be stopped, reset or replayed.
 
 | Section | What it is | What you can do |
 | --- | --- | --- |
-| **⚡ Real-Time Visual Events & Alerts Command Center** *(above the fold)* | Live radar, radial gauges, 60s sparklines, 3D globe fly-to and alert toasts for every feed | Click any pulsing radar ring to fly the 3D globe + sonify, filter the event stream, sync all feeds, or simulate an alert |
+| **⚡ Real-Time Visual Events & Alerts Command Center** *(above the fold)* | Live radar, radial gauges, measured sparklines, 3D globe fly-to and alert toasts for every feed | Click a pulsing radar ring to fly the 3D globe and sonify it, filter the event stream, sync all feeds, or place a clearly-marked simulated event |
 | **1 · EIC dataset jukebox** | NASA satellite imagery (Himawari, GOES, VIIRS, MODIS, GPM rain) plus four demo scenes and your own photo/video | Pick a layer and a date, load it, or drop in any image or video. Sound follows whatever is on screen |
 | **2 · Frame scanner & acoustic engine** | The big stage with the 3D globe or the flat scan | Play/pause, change scan speed and volume, turn reverb and auto-orbit on/off, drag to spin the globe |
-| **3 · Sound design** | Four instrument characters and six musical scales | Change the mood without changing the data: holographic, jukebox lite, cinematic or kinetic |
+| **3 · Sound design** | Four instrument characters and six musical scales | Change the mood without changing the data |
 | **4 · Live acoustic telemetry** | The current note, brightness, warmth, pan and motion | Watch what the scanner is "hearing" right now |
-| **5 · Mapping monitor** | Bars showing how each visual quality is being turned into sound | Learn the translation from picture to music |
+| **5 · Mapping monitor** | Bars showing how each visual quality is turned into sound | Learn the translation from picture to music |
 | **6 · Live Earth** | Global warming, CO₂ and sea level, NASA's open disasters, the live satellite fleet | Check live disasters, hear the warming curve, track the ISS |
-| **7 · Scientific Lab** | 7.1 air quality · 7.2 climate · 7.3 water & ice · 7.4 earthquakes · 7.5 satellite comparison | Use your location for air quality, click any chart to hear it, download CSV data |
-| **8 · Space weather, planets & satellites over you** | 8.1 solar wind and storms · 8.2 Earth's rotation · 8.3 sunlight on every planet · 8.4 ISS passes over you | Refresh space weather, hear the storm curve, click a planet, or find the next pass over your town |
+| **7 · Scientific Lab** | 7.1 air quality · 7.2 climate · 7.3 water & ice · 7.4 earthquakes · 7.5 satellite comparison | Use your location for air quality, click any chart to hear it, download tidy CSV data |
+| **8 · Space weather, planets & satellites over you** | 8.1 solar wind and storms · 8.2 Earth's rotation · 8.3 sunlight on every planet · 8.4 ISS passes over you | Refresh space weather, hear the storm curve, click a planet, find the next pass over your town |
+| **9 · Science & Technology** | 9.1 live science and technology signals · 9.2 the **Ask the Earth** assistant | Read the transport, Kp, quake, EONET, air and ISS values; ask questions; optionally add your own model key |
+| **🎧 Audio guide & tour** | A spoken guide with 12 stops, a stop list on screen, rate and voice choice | Walk the whole page by ear; every spoken line is also written down |
+| **10 · My Place** | Precise coordinates plus local readings, each with the time it arrived | Locate yourself, read air/weather/sun/dip/ISS pass, hear your place, copy the coordinates |
+| **11 · Learn** | Nine short lessons tied to real numbers | Read or listen; "Show me" highlights the panel a lesson refers to |
+| **12 · Signal & Orbit** | A science and engineering game across four levels | Answer five questions a round, get every answer explained, keep your best score locally |
 
-At the top of the page you also get an **Auto tour**, a **Record** button (saves a video of what you hear),
-a **🌐 LANG** menu with 20 languages, light/dark theme, high contrast, help and fullscreen. Inside the Command Center there is a second **🌐 LIVE 20-LANG** pill bar — both controls are synced two-way and switch **every** label in the app instantly (see *Languages and accessibility* below).
+At the top of the page you also get an **Auto tour**, a **Record** button (saves one video of the stage and the
+sound), a **🌐 LANG** menu with 20 languages, light/dark theme, high contrast, help and fullscreen. Inside the
+Command Center there is a second **🌐 LIVE 20-LANG** pill bar — both controls are synced two-way.
 
 ---
 
-## Five things to try
+## The assistant (section 9.2)
 
-**1. Hear yesterday's satellite picture.** Choose *Himawari infrared*, leave **Follow latest available** on,
-press **Load selected imagery**, then **Start sonification**. Sweeping from west to east, cloud tops sound
-different from warm land and sea.
+Two modes, and the badge always says which one is active.
 
-**2. Check the air where you live.** Go to **7.1 Air Quality**, press **📍 Use my location**, then
-**🔊 Sonify AQI**. Clean air is a smooth tone; polluted air is harsher and noisier.
+**On-device knowledge base — no key, no network.** Roughly two dozen topics (sonification, Kp, space weather,
+the ISS and pass prediction, air quality, earthquakes, EONET, sea level, CO₂, NASA imagery, TLEs, planets,
+rotation vs magnetism, privacy, languages, the transport itself, recording and export) answered from text that
+ships inside the HTML file, and **grounded on the readings currently on screen**. If a feed is missing it says
+so instead of guessing. Out-of-scope questions are refused with a list of what it can answer.
 
-**3. Find the space station.** Go to **8.4 Satellites passing over your place**, press **📍 Use my location**,
-then **🔭 Find ISS passes (3 days)**. Click a pass to see its arc across your sky, add it to your calendar, or
-hear the pass rise and fall. A **VISIBLE** label means the sky will be dark and the station will be sunlit.
+**Optional live model — your key, your browser.** Open *Use a live AI model*, pick OpenAI-compatible, Google
+Gemini or Anthropic, paste a key, and the assistant becomes a free-form chat with token streaming. Each request
+adds a small `CONTEXT` JSON block containing the current readings (Kp, solar wind, quake count and largest
+magnitude, open EONET events, AQI, ISS position, which feeds are missing) so answers cite what is on screen.
 
-**4. Compare sunlight on the planets.** In **8.3**, see how much energy each planet receives right now. Mercury
-gets about ten times Earth's sunlight; Neptune about a thousandth. Click any row to hear the difference.
+**How the key is handled**
 
-**5. Ask the big question.** In **8.1** look at Kp (a 0–9 score of how disturbed Earth's magnetic field is) and
-in **8.2** read Earth's rotation speed and direction. Then read the honest answer below.
+- Used only in this browser, sent directly to the provider you chose. Never to this project, never to a proxy.
+- Held in memory by default; written to `localStorage` only if you tick **Remember**.
+- The key field is cleared after saving and the key is never written into the page DOM.
+- Anyone with access to this browser profile can read a remembered key. Do not paste a shared or production
+  key into a public computer, and never commit one to this repository.
+- **Forget** clears it immediately and returns to the knowledge base.
+
+A model can still be wrong. Treat its prose as a helpful explanation, and the numbers on screen as the data.
+
+---
+
+## Real-time transport
+
+Static pages can only poll, and polling every feed from every tab is slow and rate-limit hostile —
+`api.wheretheiss.at` throttles and NOAA SWPC occasionally hangs. The repository ships a relay:
+
+```
+server/relay.mjs    polls each upstream once, caches it, pushes changes over SSE
+      │
+      ├── event: hello      server time, version, cadence
+      ├── event: snapshot   everything cached, on connect
+      └── event: update     one message per upstream change, with fetchedAt
+```
+
+- **Cadences:** ISS 5 s · USGS 60 s · NASA EONET 60 s · NOAA SWPC 60 s (all configurable by env var).
+- **Fan-out:** one set of upstream requests serves every connected page, so ten open tabs cost one.
+- **Honesty:** a failed fetch is sent as `ok: false` with `stale: true` and the time of the last good value.
+  The page never turns a failure into a number.
+- **Badge:** the pill next to the UTC clock reads **PUSH**, **POLL** or **STALE**. It never claims push while
+  polling.
+- **Fallback:** no relay (GitHub Pages, `file://`, blocked network) → the page polls the public APIs itself,
+  exactly as before, and says so.
+- **Using a hosted relay from a Pages copy:** add `?relay=https://your-relay-host` (remembered in
+  `localStorage`), or set `<meta name="msb-relay" content="https://your-relay-host">`.
+
+Endpoints: `/api/stream` (SSE, CORS-open), `/api/state` (JSON snapshot), `/api/health` (uptime, per-source
+status, client count). `RELAY_OFFLINE=1` disables upstream polling, which is what the smoke test uses.
+
+The relay is a single-process, in-memory cache. It is fine for a demo, a classroom or a hackathon table; for
+serious traffic put it behind a reverse proxy or a managed queue.
+
+---
+
+## Live data: what is real, and what is a demo
+
+Version 5 removed every invented value. Nothing on this page is a plausible-looking placeholder.
+
+| What you see | Where it comes from | How fresh |
+| --- | --- | --- |
+| Satellite imagery | NASA GIBS (NASA Earth data), with JMA for Himawari and NOAA for GOES | ~10 minutes for infrared, daily for true-colour mosaics |
+| Open disasters | NASA EONET | Pushed every minute through the relay, else polled |
+| Air quality and pollutants | Open-Meteo (CAMS) | Hourly model data, US EPA AQI computed from PM2.5 |
+| Climate and CO₂ records | NASA GISS and the Mauna Loa Keeling record | Published records with an explicit "as of" year |
+| Sea level and ice | NASA vital signs and GRACE | Published records |
+| Earthquakes | USGS | Last 24 hours |
+| Solar wind, Kp, Dst, storm level | NOAA Space Weather Prediction Center | ~1 minute upstream |
+| Planet positions and sunlight | Calculated in your browser from published orbital elements | Recalculated every minute |
+| ISS position and passes | Public TLE from api.wheretheiss.at, orbit calculated in your browser | Pushed every 5 s, or a 12 s poll |
+| Four demo scenes | Generated by the app for demonstration | **Not observations, and labelled as demos** |
+| Simulated alert bursts | Triggered by you, for demonstration | Marked **SIM** with a dashed card; excluded from gauges, counts and sparklines |
+
+If a feed does not answer, the panel says **unavailable**, names the reason, and shows the time of the last good
+value. The gauges start empty. The sparklines hold one point per real ingest. Throughput counts the events that
+actually arrived in the last 60 seconds.
+
+**Limits worth knowing:**
+
+- Satellite images are pictures, not measurements. The sound follows the colours, not the temperature.
+- The air-quality number is the US EPA index computed from modelled PM2.5 — an indicator, not a regulatory monitor.
+- The magnetic-field strength uses a simple dipole model, not the official World Magnetic Model.
+- ISS pass times are calculated locally and can be **a minute or two off**. Check
+  [NASA Spot the Station](https://spotthestation.nasa.gov/) before travelling. This is not navigation data.
+- In **8.1**, the aurora estimate is an estimate from Kp; clouds and local conditions decide what you see.
+- If the live ISS feed fails, the position shown is labelled an estimate, not a live fix.
+
+---
+
+## Audio guide, voice chat and the tour
+
+The guide exists so the page can be used with the screen off.
+
+- **The tour** has twelve stops covering the page from the scanner to the game. Each stop is a sentence or two
+  that also appears on screen, and the panel being described is highlighted while it speaks. Rate, voice, pause,
+  resume and stop are all buttons; nothing is voice-only.
+- **Voice chat** works in two stages: press the mic, speak, and the recognised words appear as they arrive;
+  press again to send. The answer is spoken sentence by sentence as it is generated, so a long answer starts
+  talking immediately. If the browser has no speech recognition the mic button is disabled with a reason and
+  the text box works exactly the same way.
+- **What is spoken is always written.** The transcript, the assistant's answer and every tour line are in the
+  DOM, so a screen reader and a pair of headphones get the same content.
+- Speech recognition is a browser feature, and in Chrome it is a cloud service; the privacy dialog says so
+  before anything is enabled.
+
+## Privacy, and what actually leaves your browser
+
+There is no account, no cookie, no analytics script and no tracking pixel. There is also no hosted backend:
+the relay is a file you run yourself.
+
+- **Before you agree, nothing is fetched at all.** A small gate in the document head makes every `fetch` fail
+  until the terms are accepted, and the relay is not contacted either. The cost is visible and honest: the live
+  panels show "unavailable" instead of numbers.
+- **Declining is a real option.** Sonification, the four demo scenes, your own image or video, the tour, the
+  lessons and the game all keep working.
+- **The dialog lists every outbound request** — NASA GIBS imagery, NASA EONET, USGS, NOAA SWPC, Open-Meteo,
+  BigDataCloud reverse geocoding, your own relay, and (only if you add one) your AI provider.
+- **Your coordinates** are sent to Open-Meteo and BigDataCloud only after you press Locate, and never to this
+  project.
+- **Your API key**, if you paste one, stays in this browser: it is held in memory or in `localStorage` if you
+  tick Remember, it is never written into the page, and it goes only to the provider you picked.
+- **Revoking** is one click: "Privacy & terms" in the footer reopens the dialog and records a new decision.
+
+---
+
+## Languages and accessibility
+
+- The **🌐 LANG** menu (header) and the **🌐 LIVE 20-LANG** pill bar switch the interface between **20 languages**:
+  English, தமிழ், हिन्दी, ಕನ್ನಡ, తెలుగు, മലയാളം, বাংলা, मराठी, ગુજરાતી, اردو, ਪੰਜਾਬੀ, 한국어, Español, Français,
+  Deutsch, 中文, 日本語, العربية, Português and Русский. Arabic and Urdu switch the page to right-to-left.
+- **What is actually translated** (87 keys × 20 languages): the brand subtitle, Auto tour / Record, the whole
+  Command Center, panel titles and their primary buttons for panels 1–9, and the footer hint.
+  **What is not:** body copy, card descriptions, tooltips, status messages and error text. Numbers and units
+  stay in English on purpose, so a value is never misread. The audio guide, the lessons, the game and the
+  privacy dialog are written in English only for now — they are the next translation batch.
+- The document `lang` attribute follows the interface language, so a screen reader pronounces Tamil as Tamil.
+- Everything works by keyboard. Press **H** for the full list. Every "click to hear" chart is a real button:
+  focus it and press Enter or Space.
+- Screen-reader announcements describe the scene, the sound and the first load of each live feed. The event
+  stream itself is not a live region, so a refresh does not read fourteen cards aloud.
+- There is a daylight theme, a high-contrast mode, reduced-motion support and large touch targets.
+
+- **For blind and low-vision use**, the audio guide, the assistant's spoken replies and the tour all work without
+  looking at the page; the game accepts <kbd>1</kbd>–<kbd>4</kbd> and <kbd>Enter</kbd> once focus is inside it, and
+  reads each question and each explanation aloud on request.
+
+**Handy keys:** <kbd>Space</kbd> play/pause · <kbd>1</kbd>–<kbd>4</kbd> scenes · <kbd>V</kbd> globe/flat ·
+<kbd>R</kbd> reset scan · <kbd>D</kbd> sound character · <kbd>S</kbd> scale · <kbd>T</kbd> auto tour ·
+<kbd>O</kbd> auto-orbit · <kbd>L</kbd> theme · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help.
 
 ---
 
@@ -129,194 +298,86 @@ alignments do not measurably change Earth's rotation, tides or earthquakes.**
 
 ---
 
-## What you hear, and why
-
-The app reads the picture under the scan line and converts it like this:
-
-| What the picture does | What you hear |
-| --- | --- |
-| Warm colours (reds, ambers) | Higher notes |
-| Cool colours (blues, teals) | Lower, deeper notes |
-| Bright areas | Louder, with a more open filter |
-| Dark areas | Softer |
-| Light on the left or right | Sound moves left or right |
-| Rapid change between frames | Percussion and rhythm |
-
-Each scene has its own instrument mix and scale, so the ocean, aerosols, city lights and lightning all sound
-different. Public disaster data adds to the mood: when many wildfires and storms are open, the percussion gets
-busier even on a still image.
-
-Small "bumps" in the sound are not mistakes. They are real differences in the image — a cloud edge, a coastline,
-a city, a patch of clean ocean.
-
----
-
-## Live data: what is real, and what is a demo
-
-| What you see | Where it comes from | How fresh |
-| --- | --- | --- |
-| Satellite imagery | NASA GIBS (NASA Earth data), with JMA for Himawari and NOAA for GOES | About 10 minutes for infrared, daily for true-colour mosaics |
-| Open disasters | NASA EONET | Every 10 minutes while the page is open |
-| Air quality and pollutants | Open-Meteo (CAMS) | Hourly model data |
-| Climate and CO₂ records | NASA GISS and the Mauna Loa Keeling record | Published records, not a live feed |
-| Sea level and ice | NASA vital signs and GRACE | Published records |
-| Earthquakes | USGS | Last 24 hours, refreshed on demand |
-| Solar wind, Kp, Dst, storm level | NOAA Space Weather Prediction Center | About every minute at NOAA; the app checks every 5 minutes |
-| Planet positions and sunlight | Calculated in your browser from published orbital elements | Recalculated every minute |
-| ISS position and passes | Public TLE from api.wheretheiss.at, orbit calculated in your browser | Fresh TLE, positions recalculated every second |
-| Four demo scenes | Generated by the app for demonstration | Not NASA observations |
-
-Everything above is public and free. No API key, no login, and no server in the middle: your browser talks to
-the source directly.
-
-**Limits worth knowing:**
-
-- Satellite images are pictures, not measurements. The sound follows the colours, not the temperature.
-- The air-quality number is an indicator, not an official regulatory AQI.
-- The magnetic-field strength uses a simple dipole model, not the official World Magnetic Model.
-- ISS pass times are calculated locally and can be **a minute or two off**. Check
-  [NASA Spot the Station](https://spotthestation.nasa.gov/) before travelling. This is not navigation data.
-- In **8.1**, the aurora estimate is just an estimate from Kp; clouds and local conditions decide what you
-  actually see.
-
----
-
-## Good questions, quick answers
-
-**Do I need an account, a key or an installation?**
-No. It is one HTML file. Open it and use it.
-
-**Why is there no sound at first?**
-Browsers block audio until you interact with the page. Press **Start sonification**.
-
-**Does it work without internet?**
-The four demo scenes, your own images and your own videos work offline. NASA imagery and live data need a
-connection.
-
-**Is my location or my photo uploaded anywhere?**
-No. Geolocation is used only in your browser to calculate air quality and satellite passes. Images and videos
-are processed locally and never leave your device.
-
-**Can I use my own image or video?**
-Yes. Drop a JPG, PNG, WebP, GIF, MP4 or WebM into the upload box in section 1. A video becomes a moving
-soundscape.
-
-**Can I save what I hear?**
-Press **Record** to save a video of the performance, or use the CSV buttons in the Scientific Lab to download
-the numbers.
-
-**Why do the planets' numbers keep changing?**
-Because they are calculated for the current moment. Mercury moves fastest and noticeably changes its distance
-and sunlight over weeks; Earth's own distance to the Sun changes over the year.
-
-**Why is the ISS not visible on a pass marked "daylight"?**
-The station may pass overhead while your sky is bright. Only passes with a dark sky **and** a sunlit station
-are marked **VISIBLE**.
-
-**Is any of this official NASA output?**
-The app uses public NASA data and imagery, and the team built the rest. It is an educational and artistic
-project, not an official NASA product.
-
----
-
-## Languages and accessibility
-
-- The **🌐 LANG** menu (header) and the **🌐 LIVE 20-LANG** pill bar (Command Center) switch **every** label in the app
-  in real time between **20 languages**: English, தமிழ், हिन्दी, ಕನ್ನಡ, తెలుగు,
-  മലയാളം, বাংলা, मराठी, ગુજરાતી, اردو, ਪੰਜਾਬੀ, 한국어, Español, Français, Deutsch, 中文, 日本語, العربية,
-  Português and Русский. Arabic and Urdu switch the page to right-to-left.
-- What translates: the brand subtitle, Auto tour / Record, the full Command Center (title, meta, stream state,
-  Simulate / Auto-Stream / Chime / Sync buttons, all four gauge titles, radar + stream headings, all five filter
-  buttons), Panels 1–5 (stage, mode, play/pause, reset, jukebox, NASA imagery, sound design, telemetry, mapping),
-  Panel 6 Live Earth (title, meta, all four climate cards, Check / EONET / Climate / Worldview), Panel 7
-  Scientific Lab (7.1–7.5 titles and every Check / Location / Sonify / CSV button), Panel 8 Space Weather Lab
-  (8.1–8.4 titles and every Refresh / Sonify / Location / Find / Calendar button), and the footer live hint.
-  Toggle buttons (Auto-Stream, Chime, Play/Pause) stay translated after you press them, and the choice is saved
-  in `localStorage` (`msb-lang`) and restored on reload. The lite *Earth Jukebox* build has the same 20-language
-  bar for its own labels and scene names.
-- Numbers and units stay in English on purpose, so a value is never misread.
-- Everything works by keyboard. Press **H** in the app for the full list.
-- Screen-reader announcements describe the scene, the sound and every live update.
-- There is a daylight theme, a high-contrast mode, reduced-motion support and large touch targets.
-
-**Handy keys:** <kbd>Space</kbd> play/pause · <kbd>1</kbd>–<kbd>4</kbd> scenes · <kbd>V</kbd> globe/flat ·
-<kbd>R</kbd> reset scan · <kbd>D</kbd> sound character · <kbd>S</kbd> scale · <kbd>T</kbd> auto tour ·
-<kbd>O</kbd> auto-orbit · <kbd>L</kbd> theme · <kbd>F</kbd> fullscreen · <kbd>H</kbd> help.
-
----
-
-## For teachers, students and science clubs
-
-- **Sound-first lessons.** Let students describe what they hear, then reveal the image. It works well for
-  cloud patterns, ocean currents and night lights.
-- **Data literacy.** Use the Climate and Water & Ice charts, then download the CSV and ask what the numbers
-  actually show.
-- **Local investigations.** Compare air quality across neighbourhoods with **Use my location**, or compare
-  your city's satellite image on a clear day and a monsoon day.
-- **Space weather day.** Read Kp and Bz in **8.1**, then look at the aurora estimate and explain why Chennai
-  and the Arctic see different skies.
-- **Scale of the solar system.** Use **8.3** to compare sunlight on Mercury, Earth and Neptune, then compute
-  the inverse-square law by hand and check the app.
-
-Everything is free, public and safe for classroom use. No accounts and no data collection.
-
----
-
 ## If something is not working
 
 | Problem | Try this |
 | --- | --- |
 | No sound | Press **Start sonification**; check the volume and the **Master gain** slider; try headphones |
+| A panel says "unavailable" | That is the honest state: the feed did not answer. Press the panel's Check/Refresh button, or use **Sync All Live Feeds**. Nothing is invented to fill the gap |
 | NASA image does not load | Check the connection, try another date or layer, or open NASA Worldview. The previous image stays active |
-| Air quality or quakes say "failed" | These need internet. Try again, or open the source link in the same card |
-| Space weather says "unavailable" | NOAA may be temporarily unreachable from your network. Press **Refresh now** or open swpc.noaa.gov |
-| No ISS passes found | Use **📍 Use my location**, then **Find ISS passes**. Some days have no pass above 10°, and a stale TLE can shift times |
-| "Use my location" does nothing | Allow location in your browser, or keep the default city shown in the panel |
+| Badge says POLL, you expected PUSH | No relay answered. Run `npm start` and open `http://localhost:8787`, or pass `?relay=https://your-host` |
+| Badge says STALE | The relay connection dropped; `EventSource` is reconnecting. Values shown are the last good ones |
+| Assistant says it is "outside the knowledge base" | Ask one of the listed topics, or add your own model key in section 9.2 |
+| Assistant says the key was rejected (401) | Check the key and that it matches the selected provider; **Forget** returns to the offline knowledge base |
+| No ISS passes found | Use **📍 Use my location**, then **Find ISS passes**. Some days have no pass above 10°, and a stale TLE shifts times |
 | The page feels slow | Close other tabs; the flat scan mode uses less power than the 3D globe |
+
+---
+
+## For developers
+
+The app is one self-contained file, `index.html` (about 739 kB), with **no build step and no dependencies for
+the app itself**. The tooling around it uses Node 20+ and nothing else except `jsdom` for the DOM test.
+
+| File | What it is |
+| --- | --- |
+| `index.html` | The full app: WebGL globe, Web Audio engine, live-data panels, relay client, assistant |
+| `neutral.html` | Generated neutral-brand variant (`npm run build`) |
+| `MSB NASA EARTH VIEW – Earth Jukebox.html` | A smaller flat-scan version (lite build) |
+| `server/relay.mjs` | Zero-dependency SSE relay + static server |
+| `tools/check.mjs` | Static checks: script parsing, id references, i18n completeness, branding, version drift |
+| `tools/smoke.mjs` | End-to-end: starts the relay offline and asserts pages, health and SSE frames |
+| `tools/dom-test.mjs` | Boots the real page in jsdom with the network disabled and exercises the assistant |
+| `tools/make-variant.mjs` | Builds `neutral.html` from `index.html` |
+
+```bash
+npm install          # jsdom, for the DOM test only
+npm start            # relay + app at http://localhost:8787
+npm test             # build → static checks → relay smoke test → DOM test
+```
+
+What `npm test` protects, specifically:
+
+- every inline `<script>` parses, and every `$('id')` points at a real element (no duplicate ids);
+- all 20 languages carry the same 87 keys;
+- no stale event branding ships in any HTML file;
+- the footer version, the JS version constant and the README agree;
+- the relay serves pages, refuses path traversal, and really emits `hello` + `snapshot` frames;
+- the page boots with **no network at all**, gauges start empty, the assistant answers and admits what it does
+  not know, a saved key is never written into the DOM, and the document language follows the selector;
+- with **no consent record** the page opens no push stream, refuses `fetch` with an honest message, opens the
+  terms dialog and raises no uncaught errors.
+
+Rough internals:
+
+- **Rendering:** hand-written WebGL 1 globe (no Three.js), plus a 2D canvas flat scanner and starfield.
+- **Audio:** Web Audio API, all synthesised — pads, lead, sub, percussion, convolution reverb, compressor,
+  analyser and a recording tap.
+- **Data:** direct browser `fetch` to CORS-open public APIs, plus optional SSE from the relay. No proxy, no
+  secrets.
+- **Astronomy:** Keplerian planet positions, a tilted-dipole field, solar position, TLE parsing and a J2 orbit
+  propagator for passes. All calculated in the page.
+- **Assistant:** an intent-matched knowledge base grounded on a `context()` snapshot, plus streaming calls to
+  OpenAI-compatible / Gemini / Anthropic endpoints using the reader's own key.
+- **Publishing:** push to GitHub and enable **Settings → Pages → Deploy from a branch → `main` / root**.
+  `.nojekyll` is included so the files with spaces and dashes are served as-is.
+
+Browser support: current Chrome, Edge, Firefox and Safari. Older or headless browsers fall back to the flat
+scanner while all sound features keep working.
 
 ---
 
 ## Credits, data and licence
 
-Built by **MSB Creative Studios** for the **NASA Space Apps Challenge 2026**, *Earth Information Jukebox*.
+Built by **MSB Creative Studios**. Released under the **MIT licence** — see [`LICENSE`](LICENSE).
 
 With thanks to the public data providers: **NASA** (GIBS, EONET, GISS, Earth Information Center, SVS),
 **NOAA** (GOES, Space Weather Prediction Center), **JMA** (Himawari), **USGS** (earthquakes),
-**ESA Copernicus**, **Open-Meteo/CAMS**, **api.wheretheiss.at** (ISS TLE) and the Mauna Loa CO₂ record.
+**ESA Copernicus**, **Open-Meteo/CAMS** (air quality and weather), **BigDataCloud** (reverse geocoding),
+**api.wheretheiss.at** (ISS) and the Mauna Loa CO₂ record.
 
 The four built-in scenes are generated demo visuals inspired by NASA datasets, not raw observations. The app
 requests imagery and live data directly from the providers; nothing is stored or resold. Only a public-domain
 Natural Earth land mask is bundled inside the file.
 
-Released under the **MIT licence** — see [`LICENSE`](LICENSE). Use it, remix it, teach with it.
-
----
-
-## For developers (optional reading)
-
-The whole application is a single file, `index.html` (about 510 kB), with no build step and no dependencies.
-
-| File | What it is |
-| --- | --- |
-| `index.html` | The full app: WebGL globe, Web Audio engine, all live-data panels |
-| `MSB NASA EARTH VIEW – Earth Jukebox.html` | A smaller flat-scan version with its own real-time 20-language bar; its sound is included in the full app as **Jukebox lite** |
-| `MSB NASA EARTH VIEW – Earth Jukebox.md` | Notes for that smaller version |
-| `CHANGELOG.md` | Version history |
-| `LICENSE` | MIT licence |
-
-Rough internals, for anyone extending it:
-
-- **Rendering:** hand-written WebGL 1 globe (no Three.js), plus a 2D canvas flat scanner and starfield.
-- **Audio:** Web Audio API, all synthesised — pads, lead, sub, percussion, convolution reverb, compressor,
-  analyser and a recording tap.
-- **Data:** direct browser `fetch` to CORS-open public APIs (NASA GIBS/EONET, NOAA SWPC, USGS, Open-Meteo,
-  api.wheretheiss.at). No proxy, no secrets.
-- **Astronomy:** Keplerian planet positions, a tilted-dipole field, solar position, TLE parsing and a
-  J2 orbit propagator for passes. All calculated in the page.
-- **Publishing:** push to GitHub and enable **Settings → Pages → Deploy from a branch → `main` / root**.
-
-Browser support: current Chrome, Edge, Firefox and Safari. Older or headless browsers fall back to the flat
-scanner while all sound features keep working.
-
-Questions, ideas or classroom use: open an issue in this repository. We would love to hear what you made with
-it.
+Questions, ideas or classroom use: open an issue in this repository.
