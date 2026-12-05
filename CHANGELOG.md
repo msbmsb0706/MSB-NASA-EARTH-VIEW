@@ -2,6 +2,40 @@
 
 All notable changes to MSB Earth View (formerly MSB NASA Earth View).
 
+## [5.2.0] — 2026-12-05
+
+One theme for the whole app. No feature changed behaviour; everything here is presentation, and the markup and
+class names that the tests rely on are untouched.
+
+### Changed
+- **A design-system layer (`DESIGN SYSTEM v2`) now sits last in the single `<style>` block.** It re-states the
+  surfaces, controls and rhythm shared by sections 1–12, the audio guide, the dialogs and the footer, so the page
+  reads as one product rather than nine panels assembled at different times.
+- **Surfaces.** One elevation ramp (`--e1`/`--e2`/`--e3`), one card radius, a gradient hairline across the top of
+  every panel, and a glass panel head. `.tech-card`, `.guide-card`, `.learn-card` and `.game-panel` share a fill;
+  `.metric`, `.rt-ev-card` and `.track` keep their own accents and only take the shared radius and elevation.
+- **Layout.** Sections 9–12 and the audio guide are now full grid width, matching sections 6–8, instead of
+  falling into half-width columns.
+- **Typography.** Shared heading scale inside panels, and tabular figures on every numeric readout so values
+  align down a column.
+- **Controls.** Unified button height, input radius and focus ring, including game options and the tour's
+  highlighted panel. Ghost buttons stay flat, primary buttons keep their gradient and gain a soft sheen.
+- **Theme modes.** Section-number badges are now a gradient chip with a daylight-safe label colour. Daylight,
+  high-contrast, reduced-motion and forced-colours variants are all defined inside the layer, so no mode is an
+  afterthought.
+- **Texture.** A very low-opacity dot grid fades out below the fold; it is removed under reduced motion, high
+  contrast and forced colours.
+
+### Added
+- **`tools/css-audit.mjs`** (`npm run css-audit`, part of `npm test`): brace balance, unterminated comments,
+  every `var(--token)` defined, every class selector resolving to real markup or generated markup, no
+  `!important` in the layer, and the presence of the light, high-contrast, reduced-motion and forced-colours
+  variants. It also asserts that sections 9–12 and the guide span the full grid.
+- `README.md` gains a "One theme, everywhere" section describing the tokens and the audit.
+
+### Tests
+- `npm test` is now build → check → **css-audit** → smoke → dom-test, all green.
+
 ## [5.1.0] — 2026-12-05
 
 Everything in this release is self-hosted: no third-party accounts, no hosted backend, no analytics. The only

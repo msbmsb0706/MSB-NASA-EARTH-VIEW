@@ -104,7 +104,7 @@ const doc = win.document;
 
 check(!!win.MSB_EARTH_VIEW, 'diagnostics hook exists');
 if (win.MSB_EARTH_VIEW) {
-  check(win.MSB_EARTH_VIEW.version === '5.1.0', 'version reported as 5.1.0');
+  check(win.MSB_EARTH_VIEW.version === '5.2.0', 'version reported as 5.2.0');
   check(win.MSB_EARTH_VIEW.isBooted() === true, 'app boots (isBooted)');
   check(['innodata', 'neutral'].includes(win.MSB_EARTH_VIEW.brand), 'brand resolved: ' + win.MSB_EARTH_VIEW.brand);
 }
@@ -119,7 +119,7 @@ const gaugeText = ['rtValQuake', 'rtValEonet', 'rtValSpace', 'rtValAir'].map((id
 check(gaugeText.every((t) => t.trim() === '—'), 'gauges start empty, not with plausible numbers (' + JSON.stringify(gaugeText) + ')');
 check(!/Live · EONET/.test(doc.getElementById('rtEventStream').textContent), 'no seeded "Live · EONET" events');
 check(/—|idle/.test(doc.getElementById('rtStatRate').textContent), 'throughput is not a random number at boot');
-check(doc.getElementById('footerVersion').textContent === 'v5.1.0', 'footer version matches the constant');
+check(doc.getElementById('footerVersion').textContent === 'v5.2.0', 'footer version matches the constant');
 
 // --- offline assistant answers, with real reads and no network
 const ask = async (q) => {
@@ -171,7 +171,7 @@ const es = win.__es && win.__es.last;
 check(!!es, 'page opens the push stream on load (' + (es ? es.url : 'none') + ')');
 if (es) {
   check(/\/api\/stream$/.test(es.url), 'stream URL points at the relay endpoint');
-  es.emit('hello', { serverTime: Date.now(), version: '5.1.0', sources: ['usgs', 'eonet', 'iss', 'swpc'] });
+  es.emit('hello', { serverTime: Date.now(), version: '5.2.0', sources: ['usgs', 'eonet', 'iss', 'swpc'] });
   es.emit('snapshot', { sources: {
     usgs: { source: 'usgs', ok: true, fetchedAt: Date.now(), stale: false, data: { features: [
       { id: 'q1', properties: { mag: 6.4, place: 'Test Trench', time: Date.now(), url: 'https://earthquake.usgs.gov/' }, geometry: { coordinates: [100, -10, 30] } },
